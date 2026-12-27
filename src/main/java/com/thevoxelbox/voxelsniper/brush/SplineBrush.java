@@ -62,7 +62,7 @@ public class SplineBrush extends PerformBrush
                 return;
             }
 
-            this.endPts.add(targetBlock);
+            this.endPts.remove(targetBlock);
             v.sendMessage(ChatColor.GRAY + "Removed block " + ChatColor.RED + "(" + targetBlock.getX() + ", " + targetBlock.getY() + ", " + targetBlock.getZ() + ") " + ChatColor.GRAY
                     + "from endpoint selection");
             return;
@@ -117,6 +117,8 @@ public class SplineBrush extends PerformBrush
             return;
         }
 
+        // The curve is rendered by a command, not by a snipe that would initialize the performer.
+        this.initP(v);
         for (final Point point : this.spline)
         {
             this.current.perform(this.clampY(point.getX(), point.getY(), point.getZ()));
@@ -226,7 +228,11 @@ public class SplineBrush extends PerformBrush
             }
             else if (par[i].equalsIgnoreCase("ren"))
             {
-                if (this.spline(new Point(this.endPts.get(0)), new Point(this.endPts.get(1)), new Point(this.ctrlPts.get(0)), new Point(this.ctrlPts.get(1)), v))
+                if (this.endPts.size() < 2 || this.ctrlPts.size() < 2)
+                {
+                    v.sendMessage(ChatColor.RED + "Not enough points selected; " + this.endPts.size() + " endpoints, " + this.ctrlPts.size() + " control points");
+                }
+                else if (this.spline(new Point(this.endPts.get(0)), new Point(this.endPts.get(1)), new Point(this.ctrlPts.get(0)), new Point(this.ctrlPts.get(1)), v))
                 {
                     this.render(v);
                 }

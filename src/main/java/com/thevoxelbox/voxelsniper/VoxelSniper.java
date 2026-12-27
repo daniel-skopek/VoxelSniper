@@ -7,7 +7,6 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
@@ -227,7 +226,7 @@ public class VoxelSniper extends JavaPlugin
         brushManager.registerSniperBrush(SplatterDiscBrush.class, "sd", "splatdisc");
         brushManager.registerSniperBrush(SplatterOverlayBrush.class, "sover", "splatteroverlay");
         brushManager.registerSniperBrush(SplatterVoxelBrush.class, "sv", "splattervoxel");
-        brushManager.registerSniperBrush(SplatterDiscBrush.class, "svd", "splatvoxeldisc");
+        brushManager.registerSniperBrush(SplatterVoxelDiscBrush.class, "svd", "splatvoxeldisc");
         brushManager.registerSniperBrush(SplineBrush.class, "sp", "spline");
         brushManager.registerSniperBrush(StencilBrush.class, "st", "stencil");
         brushManager.registerSniperBrush(StencilListBrush.class, "sl", "stencillist");
