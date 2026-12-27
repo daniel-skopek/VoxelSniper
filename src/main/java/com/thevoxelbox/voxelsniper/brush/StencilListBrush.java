@@ -3,6 +3,7 @@ package com.thevoxelbox.voxelsniper.brush;
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
 import com.thevoxelbox.voxelsniper.Undo;
+import com.thevoxelbox.voxelsniper.util.FileNames;
 import org.bukkit.ChatColor;
 
 import java.io.BufferedInputStream;
@@ -45,6 +46,7 @@ public class StencilListBrush extends Brush
 
     private void readStencilList(final String listname, final SnipeData v)
     {
+        this.stencilList.clear();
         final File file = new File("plugins/VoxelSniper/stencilLists/" + this.filename + ".txt");
         if (file.exists())
         {
@@ -52,10 +54,18 @@ public class StencilListBrush extends Brush
             {
                 final Scanner scanner = new Scanner(file);
                 int counter = 0;
-                while (scanner.hasNext())
+                while (scanner.hasNextLine())
                 {
-                    this.stencilList.put(counter, scanner.nextLine());
-                    counter++;
+                    final String stencilName = scanner.nextLine().trim();
+                    if (FileNames.isValid(stencilName))
+                    {
+                        this.stencilList.put(counter, stencilName);
+                        counter++;
+                    }
+                    else if (!stencilName.isEmpty())
+                    {
+                        v.sendMessage(ChatColor.RED + "Skipped invalid stencil name '" + stencilName + "'.");
+                    }
                 }
                 scanner.close();
             }
@@ -76,6 +86,11 @@ public class StencilListBrush extends Brush
         }
 
         final String stencilName = this.readRandomStencil(v);
+        if (stencilName == null)
+        {
+            v.sendMessage(ChatColor.RED + "The stencil list has no valid stencil names.");
+            return;
+        }
         v.sendMessage(stencilName);
 
         final Undo undo = new Undo();
@@ -117,8 +132,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             for (int j = 0; j < numLoops; j++)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 currX++;
                                 if (currX == this.x - this.xRef)
                                 {
@@ -134,8 +148,7 @@ public class StencilListBrush extends Brush
                         }
                         else
                         {
-                            undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                            this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData((in.readByte() + 128), (byte) (in.readByte() + 128), false);
+                            pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), (in.readByte() + 128), (byte) (in.readByte() + 128), false);
                             currX++;
                             if (currX == this.x - this.xRef)
                             {
@@ -163,8 +176,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                                 }
                                 currX++;
                                 if (currX == this.x - this.xRef)
@@ -185,8 +197,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                             }
                             currX++;
                             if (currX == this.x - this.xRef)
@@ -215,8 +226,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 }
                                 currX++;
                                 if (currX == this.x - this.xRef)
@@ -237,17 +247,16 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                             }
                             currX++;
-                            if (currX == this.x)
+                            if (currX == this.x - this.xRef)
                             {
-                                currX = 0;
+                                currX = -this.xRef;
                                 currZ++;
-                                if (currZ == this.z)
+                                if (currZ == this.z - this.zRef)
                                 {
-                                    currZ = 0;
+                                    currZ = -this.zRef;
                                     currY++;
                                 }
                             }
@@ -280,6 +289,11 @@ public class StencilListBrush extends Brush
         }
 
         final String stencilName = this.readRandomStencil(v);
+        if (stencilName == null)
+        {
+            v.sendMessage(ChatColor.RED + "The stencil list has no valid stencil names.");
+            return;
+        }
 
         final Undo undo = new Undo();
         final File file = new File("plugins/VoxelSniper/stencils/" + stencilName + ".vstencil");
@@ -320,8 +334,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             for (int j = 0; j < numLoops; j++)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 currX--;
                                 if (currX == -this.x + this.xRef)
                                 {
@@ -337,8 +350,7 @@ public class StencilListBrush extends Brush
                         }
                         else
                         {
-                            undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                            this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData((in.readByte() + 128), (byte) (in.readByte() + 128), false);
+                            pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), (in.readByte() + 128), (byte) (in.readByte() + 128), false);
                             currX--;
                             if (currX == -this.x + this.xRef)
                             {
@@ -366,8 +378,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                                 }
                                 currX--;
                                 if (currX == -this.x + this.xRef)
@@ -388,8 +399,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                             }
                             currX--;
                             if (currX == -this.x + this.xRef)
@@ -418,8 +428,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 }
                                 currX--;
                                 if (currX == -this.x + this.xRef)
@@ -440,8 +449,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                             }
                             currX--;
                             if (currX == -this.x + this.xRef)
@@ -483,6 +491,11 @@ public class StencilListBrush extends Brush
         }
 
         final String stencilName = this.readRandomStencil(v);
+        if (stencilName == null)
+        {
+            v.sendMessage(ChatColor.RED + "The stencil list has no valid stencil names.");
+            return;
+        }
 
         final Undo undo = new Undo();
         final File file = new File("plugins/VoxelSniper/stencils/" + stencilName + ".vstencil");
@@ -523,8 +536,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             for (int j = 0; j < numLoops; j++)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 currZ++;
                                 if (currZ == this.x - this.xRef)
                                 {
@@ -540,9 +552,7 @@ public class StencilListBrush extends Brush
                         }
                         else
                         {
-                            undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                            this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData((in.readByte() + 128), (byte) (in.readByte() + 128), false);
-                            currZ++;
+                            pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), (in.readByte() + 128), (byte) (in.readByte() + 128), false);
                             currZ++;
                             if (currZ == this.x - this.xRef)
                             {
@@ -574,8 +584,7 @@ public class StencilListBrush extends Brush
                                     // most of the time from
                                     // having to even check the
                                     // block.
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                                 }
                                 currZ++;
                                 if (currZ == this.x - this.xRef)
@@ -599,8 +608,7 @@ public class StencilListBrush extends Brush
                                 // air, and it prevents us most of
                                 // the time from having to even
                                 // check the block.
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                             }
                             currZ++;
                             if (currZ == this.x - this.xRef)
@@ -629,8 +637,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 }
                                 currZ++;
                                 if (currZ == this.x - this.xRef)
@@ -651,8 +658,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                             }
                             currZ++;
                             if (currZ == this.x - this.xRef)
@@ -694,6 +700,11 @@ public class StencilListBrush extends Brush
         }
 
         final String stencilName = this.readRandomStencil(v);
+        if (stencilName == null)
+        {
+            v.sendMessage(ChatColor.RED + "The stencil list has no valid stencil names.");
+            return;
+        }
 
         final Undo undo = new Undo();
         final File file = new File("plugins/VoxelSniper/stencils/" + stencilName + ".vstencil");
@@ -734,8 +745,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             for (int j = 0; j < numLoops; j++)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 currZ--;
                                 if (currZ == -this.x + this.xRef)
                                 {
@@ -751,8 +761,7 @@ public class StencilListBrush extends Brush
                         }
                         else
                         {
-                            undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                            this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData((in.readByte() + 128), (byte) (in.readByte() + 128), false);
+                            pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), (in.readByte() + 128), (byte) (in.readByte() + 128), false);
                             currZ--;
                             if (currZ == -this.x + this.xRef)
                             {
@@ -780,8 +789,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                                 }
                                 currZ--;
                                 if (currZ == -this.x + this.xRef)
@@ -802,8 +810,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0 && this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).getTypeId() == 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) (data), false);
                             }
                             currZ--;
                             if (currZ == -this.x + this.xRef)
@@ -832,8 +839,7 @@ public class StencilListBrush extends Brush
                             {
                                 if (id != 0)
                                 {
-                                    undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                    this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                    pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                                 }
                                 currZ--;
                                 if (currZ == -this.x + this.xRef)
@@ -854,8 +860,7 @@ public class StencilListBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0)
                             {
-                                undo.put(this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ));
-                                this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(this.getTargetBlock().getX() + currX, this.getTargetBlock().getY() + currY, this.getTargetBlock().getZ() + currZ), id, (byte) data, false);
                             }
                             currZ--;
                             if (currZ == -this.x + this.xRef)
@@ -940,7 +945,9 @@ public class StencilListBrush extends Brush
             v.sendMessage(ChatColor.AQUA + "/b schem [optional: 'full' 'fill' or 'replace', with fill as default] [name] -- Loads the specified stencil list.  Full/fill/replace must come first.  Full = paste all blocks, fill = paste only into air blocks, replace = paste full blocks in only, but replace anything in their way.");
             return;
         }
-        else if (par[1].equalsIgnoreCase("full"))
+
+        this.pasteParam = 0;
+        if (par[1].equalsIgnoreCase("full"))
         {
             this.pasteOption = 0;
             this.pasteParam = 1;
@@ -958,6 +965,12 @@ public class StencilListBrush extends Brush
         try
         {
             this.filename = par[1 + this.pasteParam];
+            if (!FileNames.isValid(this.filename))
+            {
+                this.filename = "NoFileLoaded";
+                v.sendMessage(ChatColor.RED + FileNames.INVALID_NAME_MESSAGE);
+                return;
+            }
             final File file = new File("plugins/VoxelSniper/stencilLists/" + this.filename + ".txt");
             if (file.exists())
             {

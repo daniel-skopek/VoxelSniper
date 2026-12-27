@@ -11,7 +11,9 @@ import java.io.FileOutputStream;
 import com.google.common.io.Files;
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
+import com.thevoxelbox.voxelsniper.util.FileNames;
 
 import org.bukkit.ChatColor;
 import org.bukkit.block.Block;
@@ -31,6 +33,7 @@ import org.bukkit.block.Block;
  */
 public class StencilBrush extends Brush
 {
+    private static final int MAX_SAVED_VOLUME = 50000;
     private byte pasteOption = 1; // 0 = full, 1 = fill, 2 = replace
     private String filename = "NoFileLoaded";
     private short x;
@@ -44,6 +47,7 @@ public class StencilBrush extends Brush
     private int[] secondPoint = new int[3];
     private int[] pastePoint = new int[3];
     private byte point = 1;
+    private boolean overwriteConfirmed = false;
 
     /**
      *
@@ -101,8 +105,7 @@ public class StencilBrush extends Brush
                             data = (in.readByte() + 128);
                             for (int j = 0; j < numLoops; j++)
                             {
-                                undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
-                                this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), id, (byte) data, false);
                                 currX++;
                                 if (currX == this.x - this.xRef)
                                 {
@@ -118,8 +121,7 @@ public class StencilBrush extends Brush
                         }
                         else
                         {
-                            undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
-                            this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData((in.readByte() + 128), (byte) (in.readByte() + 128), false);
+                            pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), (in.readByte() + 128), (byte) (in.readByte() + 128), false);
                             currX++;
                             if (currX == this.x - this.xRef)
                             {
@@ -147,8 +149,7 @@ public class StencilBrush extends Brush
                             {
                                 if (id != 0 && this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).getTypeId() == 0)
                                 {
-                                    undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
-                                    this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                    pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), id, (byte) (data), false);
                                 }
                                 currX++;
                                 if (currX == this.x - this.xRef)
@@ -169,9 +170,8 @@ public class StencilBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0 && this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).getTypeId() == 0)
                             {
-                                undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
                                 // v.sendMessage("currX:" + currX + " currZ:"+currZ + " currY:" + currY + " id:" + id + " data:" + (byte)data);
-                                this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData(id, (byte) (data), false);
+                                pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), id, (byte) (data), false);
                             }
                             currX++;
                             if (currX == this.x - this.xRef)
@@ -200,8 +200,7 @@ public class StencilBrush extends Brush
                             {
                                 if (id != 0)
                                 {
-                                    undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
-                                    this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData(id, (byte) data, false);
+                                    pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), id, (byte) data, false);
                                 }
                                 currX++;
                                 if (currX == this.x - this.xRef)
@@ -222,17 +221,16 @@ public class StencilBrush extends Brush
                             data = (in.readByte() + 128);
                             if (id != 0)
                             {
-                                undo.put(this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ));
-                                this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ).setTypeIdAndData(id, (byte) data, false);
+                                pasteBlock(undo, this.clampY(blockPositionX + currX, blockPositionY + currY, blockPositionZ + currZ), id, (byte) data, false);
                             }
                             currX++;
-                            if (currX == this.x)
+                            if (currX == this.x - this.xRef)
                             {
-                                currX = 0;
+                                currX = -this.xRef;
                                 currZ++;
-                                if (currZ == this.z)
+                                if (currZ == this.z - this.zRef)
                                 {
-                                    currZ = 0;
+                                    currZ = -this.zRef;
                                     currY++;
                                 }
                             }
@@ -259,7 +257,36 @@ public class StencilBrush extends Brush
 	private void stencilSave(final SnipeData v)
     {
 
+        if (this.filename.equals("NoFileLoaded"))
+        {
+            v.sendMessage(ChatColor.RED + "You did not specify a filename.  This is required.");
+            return;
+        }
+
+        if (SnipeLimits.volume(this.firstPoint[0], this.firstPoint[2], this.firstPoint[1], this.secondPoint[0], this.secondPoint[2], this.secondPoint[1]) > MAX_SAVED_VOLUME)
+        {
+            v.sendMessage(ChatColor.AQUA + "Volume exceeds maximum limit.");
+            return;
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (Math.abs(this.pastePoint[i] - Math.min(this.firstPoint[i], this.secondPoint[i])) > Short.MAX_VALUE)
+            {
+                v.sendMessage(ChatColor.RED + "The reference point is too far from the selection.");
+                return;
+            }
+        }
+
         final File file = new File("plugins/VoxelSniper/stencils/" + this.filename + ".vstencil");
+        if (file.exists() && !this.overwriteConfirmed)
+        {
+            this.overwriteConfirmed = true;
+            this.point = 3;
+            v.sendMessage(ChatColor.RED + "Stencil '" + this.filename + "' already exists. Select the reference point again to overwrite it.");
+            return;
+        }
+        this.overwriteConfirmed = false;
         try
         {
             this.x = (short) (Math.abs((this.firstPoint[0] - this.secondPoint[0])) + 1);
@@ -268,12 +295,6 @@ public class StencilBrush extends Brush
             this.xRef = (short) ((this.firstPoint[0] > this.secondPoint[0]) ? (this.pastePoint[0] - this.secondPoint[0]) : (this.pastePoint[0] - this.firstPoint[0]));
             this.zRef = (short) ((this.firstPoint[1] > this.secondPoint[1]) ? (this.pastePoint[1] - this.secondPoint[1]) : (this.pastePoint[1] - this.firstPoint[1]));
             this.yRef = (short) ((this.firstPoint[2] > this.secondPoint[2]) ? (this.pastePoint[2] - this.secondPoint[2]) : (this.pastePoint[2] - this.firstPoint[2]));
-
-            if ((this.x * this.y * this.z) > 50000)
-            {
-                v.sendMessage(ChatColor.AQUA + "Volume exceeds maximum limit.");
-                return;
-            }
 
             Files.createParentDirs(file);
             file.createNewFile();
@@ -379,9 +400,9 @@ public class StencilBrush extends Brush
             this.secondPoint[0] = this.getTargetBlock().getX();
             this.secondPoint[1] = this.getTargetBlock().getZ();
             this.secondPoint[2] = this.getTargetBlock().getY();
-            if ((Math.abs(this.firstPoint[0] - this.secondPoint[0]) * Math.abs(this.firstPoint[1] - this.secondPoint[1]) * Math.abs(this.firstPoint[2] - this.secondPoint[2])) > 5000000)
+            if (SnipeLimits.volume(this.firstPoint[0], this.firstPoint[2], this.firstPoint[1], this.secondPoint[0], this.secondPoint[2], this.secondPoint[1]) > MAX_SAVED_VOLUME)
             {
-                v.sendMessage(ChatColor.DARK_RED + "Area selected is too large. (Limit is 5,000,000 blocks)");
+                v.sendMessage(ChatColor.DARK_RED + "Area selected is too large. (Limit is 50,000 blocks)");
                 this.point = 1;
             }
             else
@@ -427,7 +448,10 @@ public class StencilBrush extends Brush
             v.sendMessage(ChatColor.BLUE + "Size of the stencils you are allowed to paste depends on rank (member / lite, sniper, curator, admin)");
             return;
         }
-        else if (par[1].equalsIgnoreCase("full"))
+
+        this.pasteParam = 0;
+        this.overwriteConfirmed = false;
+        if (par[1].equalsIgnoreCase("full"))
         {
             this.pasteOption = 0;
             this.pasteParam = 1;
@@ -445,6 +469,12 @@ public class StencilBrush extends Brush
         try
         {
             this.filename = par[1 + this.pasteParam];
+            if (!FileNames.isValid(this.filename))
+            {
+                this.filename = "NoFileLoaded";
+                v.sendMessage(ChatColor.RED + FileNames.INVALID_NAME_MESSAGE);
+                return;
+            }
             final File file = new File("plugins/VoxelSniper/stencils/" + this.filename + ".vstencil");
             if (file.exists())
             {

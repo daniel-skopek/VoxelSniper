@@ -1,8 +1,12 @@
 package com.thevoxelbox.voxelsniper.brush;
 
+import com.google.common.io.Files;
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeSession;
+import com.thevoxelbox.voxelsniper.Undo;
 import com.thevoxelbox.voxelsniper.VoxelSniper;
+import com.thevoxelbox.voxelsniper.util.FileNames;
 import org.bukkit.ChatColor;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
@@ -49,8 +53,14 @@ public class SignOverwriteBrush extends Brush
      *
      * @param sign
      */
-    private void setSignText(final Sign sign)
+    private void setSignText(final Sign sign, final Undo undo)
     {
+        if (!SnipeSession.canChange(sign.getBlock()))
+        {
+            return;
+        }
+
+        undo.put(sign.getBlock());
         for (int i = 0; i < this.signTextLines.length; i++)
         {
             if (this.signLinesEnabled[i])
@@ -71,7 +81,9 @@ public class SignOverwriteBrush extends Brush
     {
         if (this.getTargetBlock().getState() instanceof Sign)
         {
-            setSignText((Sign) this.getTargetBlock().getState());
+            final Undo undo = new Undo();
+            setSignText((Sign) this.getTargetBlock().getState(), undo);
+            v.owner().storeUndo(undo);
         }
         else
         {
@@ -94,6 +106,7 @@ public class SignOverwriteBrush extends Brush
         final int minZ = getTargetBlock().getZ() - v.getBrushSize();
         final int maxZ = getTargetBlock().getZ() + v.getBrushSize();
 
+        final Undo undo = new Undo();
         boolean signFound = false; // indicates whether or not a sign was set
 
         for (int x = minX; x <= maxX; x++)
@@ -105,13 +118,14 @@ public class SignOverwriteBrush extends Brush
                     BlockState blockState = this.getWorld().getBlockAt(x, y, z).getState();
                     if (blockState instanceof Sign)
                     {
-                        setSignText((Sign) blockState);
+                        setSignText((Sign) blockState, undo);
                         signFound = true;
                     }
                 }
             }
         }
 
+        v.owner().storeUndo(undo);
         if (!signFound)
         {
             v.sendMessage(ChatColor.RED + "Did not found any sign in selection box.");
@@ -220,7 +234,8 @@ public class SignOverwriteBrush extends Brush
                         continue;
                     }
 
-                    rangedMode = (par[++i].equalsIgnoreCase("on") || par[++i].equalsIgnoreCase("yes"));
+                    final String mode = par[++i];
+                    rangedMode = (mode.equalsIgnoreCase("on") || mode.equalsIgnoreCase("yes"));
                     v.sendMessage(ChatColor.BLUE + String.format("Ranged mode is %s", ChatColor.GREEN + (rangedMode ? "enabled" : "disabled")));
                     if (this.rangedMode)
                     {
@@ -365,6 +380,12 @@ public class SignOverwriteBrush extends Brush
      */
     private void saveBufferToFile(final String fileName, final SnipeData v)
     {
+        if (!FileNames.isValid(fileName))
+        {
+            v.sendMessage(ChatColor.RED + FileNames.INVALID_NAME_MESSAGE);
+            return;
+        }
+
         final File store = new File(VoxelSniper.getInstance().getDataFolder() + "/" + fileName + ".vsign");
         if (store.exists())
         {
@@ -374,6 +395,7 @@ public class SignOverwriteBrush extends Brush
 
         try
         {
+            Files.createParentDirs(store);
             store.createNewFile();
             FileWriter outFile = new FileWriter(store);
             BufferedWriter outStream = new BufferedWriter(outFile);
@@ -405,6 +427,12 @@ public class SignOverwriteBrush extends Brush
      */
     private void loadBufferFromFile(final String fileName, final String userDomain, final SnipeData v)
     {
+        if (!FileNames.isValid(fileName))
+        {
+            v.sendMessage(ChatColor.RED + FileNames.INVALID_NAME_MESSAGE);
+            return;
+        }
+
         final File store = new File(VoxelSniper.getInstance().getDataFolder() + "/" + fileName + ".vsign");
         if (!store.exists())
         {
@@ -420,7 +448,8 @@ public class SignOverwriteBrush extends Brush
             for (int i = 0; i < this.signTextLines.length; i++)
             {
                 this.signLinesEnabled[i] = Boolean.valueOf(inStream.readLine());
-                this.signTextLines[i] = inStream.readLine();
+                final String line = inStream.readLine();
+                this.signTextLines[i] = line == null ? "" : line;
             }
 
             inStream.close();
