@@ -23,7 +23,7 @@ public class VoxelBrushToolCommand extends VoxelCommand
 
         if (args != null && args.length > 0)
         {
-            if (args[0].equalsIgnoreCase("assign"))
+            if (args[0].equalsIgnoreCase("assign") && args.length > 1)
             {
                 SnipeAction action;
                 if (args[1].equalsIgnoreCase("arrow"))

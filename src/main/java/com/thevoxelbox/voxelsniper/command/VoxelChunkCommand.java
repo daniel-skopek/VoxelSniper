@@ -10,12 +10,13 @@ public class VoxelChunkCommand extends VoxelCommand
     {
         super("VoxelChunk", plugin);
         setIdentifier("vchunk");
+        setPermission("voxelsniper.sniper");
     }
 
     @Override
     public boolean onCommand(Player player, String[] args)
     {
-        player.getWorld().refreshChunk(player.getLocation().getBlockX(), player.getLocation().getBlockZ());
+        player.getWorld().refreshChunk(player.getLocation().getBlockX() >> 4, player.getLocation().getBlockZ() >> 4);
         return true;
     }
 }

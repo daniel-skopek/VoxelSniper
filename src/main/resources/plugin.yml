@@ -8,6 +8,7 @@ softdepend: [VoxelModPackPlugin]
 commands:
   paint:
     description: Change the selected painting to another painting.
+    permission: voxelsniper.paint
     usage: |
            /<command>
            Example: /<command> -- Cycles through paintings. You must be adjacent to the painting and aiming at it.
@@ -106,6 +107,7 @@ commands:
             /<command> -- Prints out command usage information.
   vchunk:
     description: Update the chunk you are standing in.
+    permission: voxelsniper.sniper
     usage: |
            /<command>
            Example: /<command> -- Loads the chunk you're standing in.
@@ -115,6 +117,13 @@ permissions:
   voxelsniper.ignorelimitations:
     default: op
   voxelsniper.goto:
+    default: op
+  voxelsniper.undouser:
+    description: Allows to undo snipes of other players with /uu.
+    default: op
+  voxelsniper.paint:
+    default: op
+  voxelsniper.punish:
     default: op
   voxelsniper.brush.*:
     default: op

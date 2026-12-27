@@ -18,15 +18,25 @@ public class VoxelUndoUserCommand extends VoxelCommand
     @Override
     public boolean onCommand(Player player, String[] args)
     {
-        try
-        {
-            plugin.getSniperManager().getSniperForPlayer(Bukkit.getPlayer(args[0])).undo();
-            return true;
-        }
-        catch (final Exception exception)
+        Player target = args.length == 0 ? null : Bukkit.getPlayer(args[0]);
+        if (target == null)
         {
             player.sendMessage(ChatColor.GREEN + "Player not found.");
             return true;
         }
+
+        if (!target.equals(player) && !player.hasPermission("voxelsniper.undouser"))
+        {
+            player.sendMessage(ChatColor.RED + "Insufficient Permissions.");
+            return true;
+        }
+
+        plugin.getSniperManager().getSniperForPlayer(target).undo();
+        if (!target.equals(player))
+        {
+            player.sendMessage(ChatColor.GREEN + "Undid the last snipe of " + target.getName() + ".");
+            plugin.getLogger().info("Player \"" + player.getName() + "\" used /uu on \"" + target.getName() + "\"");
+        }
+        return true;
     }
 }
