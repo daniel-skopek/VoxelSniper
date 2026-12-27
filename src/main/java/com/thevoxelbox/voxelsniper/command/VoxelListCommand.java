@@ -5,6 +5,7 @@ import com.thevoxelbox.voxelsniper.SnipeData;
 import com.thevoxelbox.voxelsniper.Sniper;
 import com.thevoxelbox.voxelsniper.VoxelSniper;
 import com.thevoxelbox.voxelsniper.api.command.VoxelCommand;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -28,6 +29,11 @@ public class VoxelListCommand extends VoxelCommand
         {
             final RangeBlockHelper rangeBlockHelper = new RangeBlockHelper(player, player.getWorld());
             final Block targetBlock = rangeBlockHelper.getTargetBlock();
+            if (targetBlock == null)
+            {
+                player.sendMessage(ChatColor.RED + "Target block must be visible.");
+                return true;
+            }
             snipeData.getVoxelList().add(new int[]{ targetBlock.getTypeId(), targetBlock.getData() });
             snipeData.getVoxelMessage().voxelList();
             return true;
@@ -42,17 +48,16 @@ public class VoxelListCommand extends VoxelCommand
             }
         }
 
-        boolean remove = false;
-
         for (final String string : args)
         {
             String tmpint;
             Integer xint;
             Integer xdat;
 
-            if (string.startsWith("-"))
+            boolean remove = string.startsWith("-");
+
+            if (remove)
             {
-                remove = true;
                 tmpint = string.replaceAll("-", "");
             }
             else
@@ -62,7 +67,7 @@ public class VoxelListCommand extends VoxelCommand
 
             try
             {
-                if (tmpint.contains(":"))
+                if (tmpint.matches("\\d+:\\d+"))
                 {
                     String[] tempintsplit = tmpint.split(":");
                     xint = Integer.parseInt(tempintsplit[0]);

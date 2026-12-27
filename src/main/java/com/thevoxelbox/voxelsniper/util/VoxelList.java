@@ -3,6 +3,7 @@ package com.thevoxelbox.voxelsniper.util;
 import com.google.common.collect.ImmutableList;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class VoxelList
     {
         if (i[1] == -1)
         {
-            if (!valuePairs.contains(i))
+            if (!containsPair(i))
             {
                 for (Iterator<int[]> it = valuePairs.iterator(); it.hasNext(); )
                 {
@@ -38,7 +39,7 @@ public class VoxelList
         }
         else
         {
-            if (!valuePairs.contains(i))
+            if (!containsPair(i))
             {
                 valuePairs.add(i);
             }
@@ -74,7 +75,14 @@ public class VoxelList
             }
             else
             {
-                ret = valuePairs.remove(i);
+                for (Iterator<int[]> it = valuePairs.iterator(); it.hasNext(); )
+                {
+                    if (Arrays.equals(it.next(), i))
+                    {
+                        it.remove();
+                        ret = true;
+                    }
+                }
             }
             return ret;
         }
@@ -89,6 +97,18 @@ public class VoxelList
         for (int[] in : valuePairs)
         {
             if (in[0] == i[0] && (in[1] == i[1] || in[1] == -1))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsPair(final int[] i)
+    {
+        for (int[] in : valuePairs)
+        {
+            if (Arrays.equals(in, i))
             {
                 return true;
             }
