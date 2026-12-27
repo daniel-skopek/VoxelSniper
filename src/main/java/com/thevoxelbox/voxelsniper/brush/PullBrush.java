@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.block.Block;
 
@@ -14,6 +15,7 @@ public class PullBrush extends Brush
 {
     private final HashSet<BlockWrapper> surface = new HashSet<BlockWrapper>();
     private int vh;
+    private Undo undo;
     private double c1 = 1;
     private double c2 = 0;
 
@@ -104,28 +106,39 @@ public class PullBrush extends Brush
 
     }
 
+    /**
+     * Strength is not limited, so the position can be far away from the world.
+     */
+    private int limitY(final double y)
+    {
+        return (int) Math.max(-1, Math.min(this.getWorld().getMaxHeight(), y));
+    }
+
+    private void replace(final Block block, final int id, final byte data)
+    {
+        this.undo.put(block);
+        changeBlock(block, id, data, true);
+    }
+
     @SuppressWarnings("deprecation")
 	private void setBlock(final BlockWrapper block)
     {
-        final Block currentBlock = this.clampY(block.getX(), block.getY() + (int) (this.vh * block.getStr()), block.getZ());
+        final Block currentBlock = this.clampY(block.getX(), this.limitY(block.getY() + (double) (int) (this.vh * block.getStr())), block.getZ());
         if (this.getBlockIdAt(block.getX(), block.getY() - 1, block.getZ()) == 0)
         {
-            currentBlock.setTypeId(block.getId());
-            currentBlock.setData(block.getD());
+            this.replace(currentBlock, block.getId(), block.getD());
             for (int y = block.getY(); y < currentBlock.getY(); y++)
             {
-                this.setBlockIdAt(block.getZ(), block.getX(), y, 0);
+                this.replace(this.clampY(block.getX(), y, block.getZ()), 0, (byte) 0);
             }
         }
         else
         {
-            currentBlock.setTypeId(block.getId());
-            currentBlock.setData(block.getD());
+            this.replace(currentBlock, block.getId(), block.getD());
             for (int y = block.getY() - 1; y < currentBlock.getY(); y++)
             {
                 final Block current = this.clampY(block.getX(), y, block.getZ());
-                current.setTypeId(block.getId());
-                current.setData(block.getD());
+                this.replace(current, block.getId(), block.getD());
             }
         }
     }
@@ -133,12 +146,11 @@ public class PullBrush extends Brush
     @SuppressWarnings("deprecation")
 	private void setBlockDown(final BlockWrapper block)
     {
-        final Block currentBlock = this.clampY(block.getX(), block.getY() + (int) (this.vh * block.getStr()), block.getZ());
-        currentBlock.setTypeId(block.getId());
-        currentBlock.setData(block.getD());
+        final Block currentBlock = this.clampY(block.getX(), this.limitY(block.getY() + (double) (int) (this.vh * block.getStr())), block.getZ());
+        this.replace(currentBlock, block.getId(), block.getD());
         for (int y = block.getY(); y > currentBlock.getY(); y--)
         {
-            this.setBlockIdAt(block.getZ(), block.getX(), y, 0);
+            this.replace(this.clampY(block.getX(), y, block.getZ()), 0, (byte) 0);
         }
         // }
     }
@@ -147,6 +159,7 @@ public class PullBrush extends Brush
     protected final void arrow(final SnipeData v)
     {
         this.vh = v.getVoxelHeight();
+        this.undo = new Undo();
         this.getSurface(v);
 
         if (this.vh > 0)
@@ -163,6 +176,7 @@ public class PullBrush extends Brush
                 this.setBlockDown(block);
             }
         }
+        v.owner().storeUndo(this.undo);
     }
 
     @SuppressWarnings("deprecation")
@@ -170,6 +184,7 @@ public class PullBrush extends Brush
     protected final void powder(final SnipeData v)
     {
         this.vh = v.getVoxelHeight();
+        this.undo = new Undo();
 
         this.surface.clear();
 
@@ -214,11 +229,11 @@ public class PullBrush extends Brush
                             // Starting strength and new Position
                             str = this.getStr(volume / brushSizeSquared);
                             lastStr = (int) (this.vh * str);
-                            lastY = actualY + lastStr;
+                            lastY = this.limitY((double) actualY + lastStr);
 
-                            this.clampY(actualX, lastY, actualZ).setTypeId(this.getWorld().getBlockTypeIdAt(actualX, actualY, actualZ));
+                            this.replace(this.clampY(actualX, lastY, actualZ), this.getWorld().getBlockTypeIdAt(actualX, actualY, actualZ), (byte) 0);
 
-                            if (str == 1)
+                            if (str >= 1) // the loop below would never end with a strength that does not decrease
                             {
                                 str = 0.8;
                             }
@@ -230,11 +245,11 @@ public class PullBrush extends Brush
                                     str = str * str;
                                 }
                                 lastStr = (int) (this.vh * str);
-                                newY = actualY + lastStr;
+                                newY = this.limitY((double) actualY + lastStr);
                                 id = this.getWorld().getBlockTypeIdAt(actualX, actualY, actualZ);
                                 for (int i = newY; i < lastY; i++)
                                 {
-                                    this.clampY(actualX, i, actualZ).setTypeId(id);
+                                    this.replace(this.clampY(actualX, i, actualZ), id, (byte) 0);
                                 }
                                 lastY = newY;
                                 actualY--;
@@ -261,17 +276,17 @@ public class PullBrush extends Brush
                         if (volume <= brushSizeSquared && this.getWorld().getBlockTypeIdAt(actualX, this.getTargetBlock().getY() + y, actualZ) != 0)
                         {
                             final int actualY = this.getTargetBlock().getY() + y;
-                            lastY = actualY + (int) (this.vh * this.getStr(volume / brushSizeSquared));
-                            this.clampY(actualX, lastY, actualZ).setTypeId(this.getWorld().getBlockTypeIdAt(actualX, actualY, actualZ));
+                            lastY = this.limitY(actualY + (double) (int) (this.vh * this.getStr(volume / brushSizeSquared)));
+                            this.replace(this.clampY(actualX, lastY, actualZ), this.getWorld().getBlockTypeIdAt(actualX, actualY, actualZ), (byte) 0);
                             y++;
                             volume = (xSquared + Math.pow(y, 2) + zSquared);
                             while (volume <= brushSizeSquared)
                             {
-                                final int blockY = this.getTargetBlock().getY() + y + (int) (this.vh * this.getStr(volume / brushSizeSquared));
+                                final int blockY = this.limitY(this.getTargetBlock().getY() + y + (double) (int) (this.vh * this.getStr(volume / brushSizeSquared)));
                                 final int blockId = this.getWorld().getBlockTypeIdAt(actualX, this.getTargetBlock().getY() + y, actualZ);
                                 for (int i = blockY; i < lastY; i++)
                                 {
-                                    this.clampY(actualX, i, actualZ).setTypeId(blockId);
+                                    this.replace(this.clampY(actualX, i, actualZ), blockId, (byte) 0);
                                 }
                                 lastY = blockY;
                                 y++;
@@ -283,6 +298,7 @@ public class PullBrush extends Brush
                 }
             }
         }
+        v.owner().storeUndo(this.undo);
     }
 
     /**

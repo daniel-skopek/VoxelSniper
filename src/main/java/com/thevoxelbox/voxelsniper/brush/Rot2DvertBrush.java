@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.Undo;
 import com.thevoxelbox.voxelsniper.util.BlockWrapper;
 
 import org.bukkit.Bukkit;
@@ -30,12 +31,13 @@ public class Rot2DvertBrush extends Brush
     }
 
     @SuppressWarnings("deprecation")
-	private void getMatrix()
+	private void getMatrix(final Undo undo)
     {
         this.brushSize = (this.bSize * 2) + 1;
 
         this.snap = new BlockWrapper[this.brushSize][this.brushSize][this.brushSize];
 
+        final double brushSizeSquared = Math.pow(this.bSize + 0.5, 2);
         int sx = this.getTargetBlock().getX() - this.bSize;
         int sy = this.getTargetBlock().getY() - this.bSize;
         int sz = this.getTargetBlock().getZ() - this.bSize;
@@ -50,9 +52,13 @@ public class Rot2DvertBrush extends Brush
 
                 for (int y = 0; y < this.snap.length; y++)
                 {
-                    final Block block = this.clampY(sx, sy, sz); // why is this not sx + x, sy + y sz + z?
-                    this.snap[x][y][z] = new BlockWrapper(block);
-                    block.setTypeId(0);
+                    if (Math.pow(y - this.bSize, 2) + Math.pow(z - this.bSize, 2) <= brushSizeSquared)
+                    {
+                        final Block block = this.clampY(sx, sy, sz); // why is this not sx + x, sy + y sz + z?
+                        this.snap[x][y][z] = new BlockWrapper(block);
+                        undo.put(block);
+                        changeBlock(block, 0, true);
+                    }
                     sy++;
                 }
 
@@ -106,7 +112,7 @@ public class Rot2DvertBrush extends Brush
         for (int x = 0; x < this.snap.length; x++)
         {
             final double xSquared = Math.pow(x - this.bSize, 2);
-            final int fx = x + this.getTargetBlock().getX() - this.bSize;
+            final int fx = x + this.getTargetBlock().getY() - this.bSize; // rotated around the X axis, so this is the height
 
             for (int z = 0; z < this.snap.length; z++)
             {
@@ -119,7 +125,7 @@ public class Rot2DvertBrush extends Brush
                         // smart fill stuff
                         for (int y = 0; y < this.snap.length; y++)
                         {
-                            final int fy = y + this.getTargetBlock().getY() - this.bSize;
+                            final int fy = y + this.getTargetBlock().getX() - this.bSize;
 
                             final int a = this.getBlockIdAt(fy, fx + 1, fz);
                             final byte aData = this.getBlockDataAt(fy, fx + 1, fz);
@@ -166,8 +172,10 @@ public class Rot2DvertBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:
@@ -184,8 +192,10 @@ public class Rot2DvertBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:

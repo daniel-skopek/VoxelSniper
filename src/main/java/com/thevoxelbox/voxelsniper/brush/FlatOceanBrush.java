@@ -2,9 +2,11 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
 
 /**
  * @author GavJenks
@@ -25,7 +27,7 @@ public class FlatOceanBrush extends Brush
     }
 
     @SuppressWarnings("deprecation")
-	private void flatOcean(final Chunk chunk)
+	private void flatOcean(final Chunk chunk, final Undo undo)
     {
         for (int x = 0; x < CHUNK_SIZE; x++)
         {
@@ -35,46 +37,59 @@ public class FlatOceanBrush extends Brush
                 {
                     if (y <= this.floorLevel)
                     {
-                        chunk.getBlock(x, y, z).setType(Material.DIRT);
+                        this.replace(chunk.getBlock(x, y, z), Material.DIRT.getId(), true, undo);
                     }
                     else if (y <= this.waterLevel)
                     {
-                        chunk.getBlock(x, y, z).setTypeId(Material.STATIONARY_WATER.getId(), false);
+                        this.replace(chunk.getBlock(x, y, z), Material.STATIONARY_WATER.getId(), false, undo);
                     }
                     else
                     {
-                        chunk.getBlock(x, y, z).setTypeId(Material.AIR.getId(), false);
+                        this.replace(chunk.getBlock(x, y, z), Material.AIR.getId(), false, undo);
                     }
                 }
             }
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void replace(final Block block, final int id, final boolean applyPhysics, final Undo undo)
+    {
+        if (block.getTypeId() != id)
+        {
+            undo.put(block);
+            changeBlock(block, id, applyPhysics);
+        }
+    }
+
     @Override
     protected final void arrow(final SnipeData v)
     {
-        this.flatOcean(this.getWorld().getChunkAt(this.getTargetBlock()));
+        final Undo undo = new Undo();
+        this.flatOcean(this.getWorld().getChunkAt(this.getTargetBlock()), undo);
+        v.owner().storeUndo(undo);
     }
 
     @Override
     protected final void powder(final SnipeData v)
     {
-        this.flatOcean(this.getWorld().getChunkAt(this.getTargetBlock()));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ())));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ() + CHUNK_SIZE)));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX(), 1, this.getTargetBlock().getZ() + CHUNK_SIZE)));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ() + CHUNK_SIZE)));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ())));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ() - CHUNK_SIZE)));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX(), 1, this.getTargetBlock().getZ() - CHUNK_SIZE)));
-        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ() - CHUNK_SIZE)));
+        final Undo undo = new Undo();
+        this.flatOcean(this.getWorld().getChunkAt(this.getTargetBlock()), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ())), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ() + CHUNK_SIZE)), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX(), 1, this.getTargetBlock().getZ() + CHUNK_SIZE)), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ() + CHUNK_SIZE)), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ())), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() - CHUNK_SIZE, 1, this.getTargetBlock().getZ() - CHUNK_SIZE)), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX(), 1, this.getTargetBlock().getZ() - CHUNK_SIZE)), undo);
+        this.flatOcean(this.getWorld().getChunkAt(this.clampY(this.getTargetBlock().getX() + CHUNK_SIZE, 1, this.getTargetBlock().getZ() - CHUNK_SIZE)), undo);
+        v.owner().storeUndo(undo);
     }
 
     @Override
     public final void info(final Message vm)
     {
         vm.brushName(this.getName());
-        vm.custom(ChatColor.RED + "THIS BRUSH DOES NOT UNDO");
         vm.custom(ChatColor.GREEN + "Water level set to " + this.waterLevel);
         vm.custom(ChatColor.GREEN + "Ocean floor level set to " + this.floorLevel);
     }

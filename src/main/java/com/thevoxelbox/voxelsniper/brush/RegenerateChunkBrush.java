@@ -2,7 +2,9 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeSession;
 import com.thevoxelbox.voxelsniper.Undo;
+import org.bukkit.ChatColor;
 import org.bukkit.Chunk;
 
 /**
@@ -20,16 +22,40 @@ public class RegenerateChunkBrush extends Brush
         this.setName("Chunk Generator 40k");
     }
 
+    private boolean canChangeChunk(final Chunk chunk)
+    {
+        for (int x = 0; x < CHUNK_SIZE; x++)
+        {
+            for (int z = 0; z < CHUNK_SIZE; z++)
+            {
+                for (int y = 0; y < this.getWorld().getMaxHeight(); y++)
+                {
+                    if (!SnipeSession.canChange(chunk.getBlock(x, y, z)))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     private void generateChunk(final SnipeData v)
     {
         final Chunk chunk = this.getTargetBlock().getChunk();
-        final Undo undo = new Undo();
-
-        for (int z = CHUNK_SIZE; z >= 0; z--)
+        // Checked before anything is recorded, a refused snipe must not leave an undo behind.
+        if (!this.canChangeChunk(chunk))
         {
-            for (int x = CHUNK_SIZE; x >= 0; x--)
+            v.sendMessage(ChatColor.RED + "The chunk was not generated because a part of it is protected.");
+            return;
+        }
+
+        final Undo undo = new Undo();
+        for (int z = CHUNK_SIZE - 1; z >= 0; z--)
+        {
+            for (int x = CHUNK_SIZE - 1; x >= 0; x--)
             {
-                for (int y = this.getWorld().getMaxHeight(); y >= 0; y--)
+                for (int y = this.getWorld().getMaxHeight() - 1; y >= 0; y--)
                 {
                     undo.put(chunk.getBlock(x, y, z));
                 }

@@ -87,43 +87,37 @@ public class Rot3DBrush extends Brush
     }
 
     @SuppressWarnings("deprecation")
-	private void getMatrix()
+	private void getMatrix(final Undo undo)
     { // only need to do once. But y needs to change + sphere
         final double brushSizeSquared = Math.pow(this.bSize + 0.5, 2);
         this.brushSize = (this.bSize * 2) + 1;
 
         this.snap = new BlockWrapper[this.brushSize][this.brushSize][this.brushSize];
 
-        int sx = this.getTargetBlock().getX() - this.bSize;
-        //int sy = this.getTargetBlock().getY() - this.bSize; Not used
-        int sz = this.getTargetBlock().getZ() - this.bSize;
+        final int sx = this.getTargetBlock().getX() - this.bSize;
+        final int sy = this.getTargetBlock().getY() - this.bSize;
+        final int sz = this.getTargetBlock().getZ() - this.bSize;
 
         for (int x = 0; x < this.snap.length; x++)
         {
             final double xSquared = Math.pow(x - this.bSize, 2);
-            sz = this.getTargetBlock().getZ() - this.bSize;
 
             for (int z = 0; z < this.snap.length; z++)
             {
                 final double zSquared = Math.pow(z - this.bSize, 2);
-                sz = this.getTargetBlock().getY() - this.bSize;
 
                 for (int y = 0; y < this.snap.length; y++)
                 {
                     if (xSquared + zSquared + Math.pow(y - this.bSize, 2) <= brushSizeSquared)
                     {
-                        final Block block = this.clampY(sx, sz, sz);
+                        final Block block = this.clampY(sx + x, sy + y, sz + z);
                         this.snap[x][y][z] = new BlockWrapper(block);
-                        block.setTypeId(0);
-                        sz++;
+                        undo.put(block); // The whole sphere, rotated blocks can not leave it.
+                        changeBlock(block, 0, true);
                     }
                 }
-
-                sz++;
             }
-            sx++;
         }
-
     }
 
     private void rotate(final SnipeData v)
@@ -144,7 +138,6 @@ public class Rot3DBrush extends Brush
         final double cosRoll = Math.cos(this.seRoll);
         final double sinRoll = Math.sin(this.seRoll);
         final boolean[][][] doNotFill = new boolean[this.snap.length][this.snap.length][this.snap.length];
-        final Undo undo = new Undo();
 
         for (int x = 0; x < this.snap.length; x++)
         {
@@ -163,9 +156,6 @@ public class Rot3DBrush extends Brush
                     final int yy = y - this.bSize;
                     if (xSquared + zSquared + Math.pow(yy, 2) <= brushSizeSquared)
                     {
-                        undo.put(this.clampY(this.getTargetBlock().getX() + xx, this.getTargetBlock().getY() + yy, this.getTargetBlock().getZ() + zz)); // just store
-                        // whole sphere in undo, too complicated otherwise, since this brush both adds and remos things unpredictably.
-
                         final double newxyX = (newxzX * cosPitch) - (yy * sinPitch);
                         final double newxyY = (newxzX * sinPitch) + (yy * cosPitch); // calculates all three in succession in precise math space
                         final double newyzY = (newxyY * cosRoll) - (newxzZ * sinRoll);
@@ -239,7 +229,6 @@ public class Rot3DBrush extends Brush
                 }
             }
         }
-        v.owner().storeUndo(undo);
     }
 
     @Override
@@ -250,8 +239,10 @@ public class Rot3DBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:
@@ -268,8 +259,10 @@ public class Rot3DBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:

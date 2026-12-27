@@ -20,6 +20,7 @@ public class OceanBrush extends Brush
 {
     private static final int WATER_LEVEL_DEFAULT = 62; // y=63 -- we are using array indices here
     private static final int WATER_LEVEL_MIN = 12;
+    private static final int WATER_LEVEL_MAX = 256;
     private static final int LOW_CUT_LEVEL = 12;
     private static final List<Material> EXCLUDED_MATERIALS = new LinkedList<Material>();
 
@@ -105,7 +106,7 @@ public class OceanBrush extends Brush
                     if (!block.getType().equals(Material.AIR))
                     {
                         undo.put(block);
-                        block.setType(Material.AIR);
+                        changeBlock(block, Material.AIR.getId(), true);
                     }
                 }
 
@@ -115,12 +116,9 @@ public class OceanBrush extends Brush
                     final Block block = world.getBlockAt(x, y, z);
                     if (!block.getType().equals(Material.STATIONARY_WATER))
                     {
-                        // do not put blocks into the undo we already put into
-                        if (!block.getType().equals(Material.AIR))
-                        {
-                            undo.put(block);
-                        }
-                        block.setType(Material.STATIONARY_WATER);
+                        // the undo keeps the first state of the blocks that were changed to air above
+                        undo.put(block);
+                        changeBlock(block, Material.STATIONARY_WATER.getId(), true);
                     }
                 }
 
@@ -131,7 +129,7 @@ public class OceanBrush extends Brush
                     if (block.getTypeId() != v.getVoxelId())
                     {
                         undo.put(block);
-                        block.setTypeId(v.getVoxelId());
+                        changeBlock(block, v.getVoxelId(), true);
                     }
                 }
             }
@@ -180,6 +178,12 @@ public class OceanBrush extends Brush
                     if (temp <= WATER_LEVEL_MIN)
                     {
                         v.sendMessage(ChatColor.RED + "Error: Your specified water level was below 12.");
+                        continue;
+                    }
+
+                    if (temp > WATER_LEVEL_MAX)
+                    {
+                        v.sendMessage(ChatColor.RED + "Error: Your specified water level was above " + WATER_LEVEL_MAX + ".");
                         continue;
                     }
 

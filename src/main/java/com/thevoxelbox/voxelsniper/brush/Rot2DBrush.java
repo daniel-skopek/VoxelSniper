@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.Undo;
 import com.thevoxelbox.voxelsniper.util.BlockWrapper;
 
 import org.bukkit.ChatColor;
@@ -27,7 +28,7 @@ public class Rot2DBrush extends Brush
     }
 
     @SuppressWarnings("deprecation")
-	private void getMatrix()
+	private void getMatrix(final Undo undo)
     {
         this.brushSize = (this.bSize * 2) + 1;
 
@@ -51,7 +52,8 @@ public class Rot2DBrush extends Brush
                     {
                         final Block block = this.clampY(sx, sy, sz); // why is this not sx + x, sy + y sz + z?
                         this.snap[x][z][y] = new BlockWrapper(block);
-                        block.setTypeId(0);
+                        undo.put(block);
+                        changeBlock(block, 0, true);
                         sy++;
                     }
                 }
@@ -165,8 +167,10 @@ public class Rot2DBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:
@@ -183,8 +187,10 @@ public class Rot2DBrush extends Brush
         switch (this.mode)
         {
             case 0:
-                this.getMatrix();
+                final Undo undo = new Undo();
+                this.getMatrix(undo);
                 this.rotate(v);
+                v.owner().storeUndo(undo);
                 break;
 
             default:

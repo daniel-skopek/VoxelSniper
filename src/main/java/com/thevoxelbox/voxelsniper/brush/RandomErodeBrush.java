@@ -17,7 +17,6 @@ public class RandomErodeBrush extends Brush
 {
     private final double trueCircle = 0.5;
     private BlockWrapper[][][] snap;
-    private BlockWrapper[][][] firstSnap;
     private int bsize;
     private int erodeFace;
     private int fillFace;
@@ -119,54 +118,26 @@ public class RandomErodeBrush extends Brush
     {
         this.brushSize = ((this.bsize + 1) * 2) + 1;
 
-        if (this.snap.length == 0)
+        this.snap = new BlockWrapper[this.brushSize][this.brushSize][this.brushSize];
+
+        int sx = this.getTargetBlock().getX() - (this.bsize + 1);
+        int sy = this.getTargetBlock().getY() - (this.bsize + 1);
+        int sz = this.getTargetBlock().getZ() - (this.bsize + 1);
+
+        for (int x = 0; x < this.snap.length; x++)
         {
-            this.snap = new BlockWrapper[this.brushSize][this.brushSize][this.brushSize];
-
-            int sx = this.getTargetBlock().getX() - (this.bsize + 1);
-            int sy = this.getTargetBlock().getY() - (this.bsize + 1);
-            int sz = this.getTargetBlock().getZ() - (this.bsize + 1);
-
-            for (int x = 0; x < this.snap.length; x++)
+            sz = this.getTargetBlock().getZ() - (this.bsize + 1);
+            for (int z = 0; z < this.snap.length; z++)
             {
-                sz = this.getTargetBlock().getZ() - (this.bsize + 1);
-                for (int z = 0; z < this.snap.length; z++)
+                sy = this.getTargetBlock().getY() - (this.bsize + 1);
+                for (int y = 0; y < this.snap.length; y++)
                 {
-                    sy = this.getTargetBlock().getY() - (this.bsize + 1);
-                    for (int y = 0; y < this.snap.length; y++)
-                    {
-                        this.snap[x][y][z] = new BlockWrapper(this.clampY(sx, sy, sz));
-                        sy++;
-                    }
-                    sz++;
+                    this.snap[x][y][z] = new BlockWrapper(this.clampY(sx, sy, sz));
+                    sy++;
                 }
-                sx++;
+                sz++;
             }
-            this.firstSnap = this.snap.clone();
-        }
-        else
-        {
-            this.snap = new BlockWrapper[this.brushSize][this.brushSize][this.brushSize];
-
-            int sx = this.getTargetBlock().getX() - (this.bsize + 1);
-            int sy = this.getTargetBlock().getY() - (this.bsize + 1);
-            int sz = this.getTargetBlock().getZ() - (this.bsize + 1);
-
-            for (int x = 0; x < this.snap.length; x++)
-            {
-                sz = this.getTargetBlock().getZ() - (this.bsize + 1);
-                for (int z = 0; z < this.snap.length; z++)
-                {
-                    sy = this.getTargetBlock().getY() - (this.bsize + 1);
-                    for (int y = 0; y < this.snap.length; y++)
-                    {
-                        this.snap[x][y][z] = new BlockWrapper(this.clampY(sx, sy, sz));
-                        sy++;
-                    }
-                    sz++;
-                }
-                sx++;
-            }
+            sx++;
         }
     }
 
@@ -197,7 +168,8 @@ public class RandomErodeBrush extends Brush
                             {
                                 if (this.erode(x, y, z))
                                 {
-                                    this.snap[x][y][z].getNativeBlock().setTypeId(0);
+                                    undo.put(this.snap[x][y][z].getNativeBlock());
+                                    changeBlock(this.snap[x][y][z].getNativeBlock(), 0, true);
                                 }
                             }
                         }
@@ -228,24 +200,11 @@ public class RandomErodeBrush extends Brush
                             {
                                 if (this.fill(x, y, z))
                                 {
-                                    this.snap[x][y][z].getNativeBlock().setTypeId(this.snap[x][y][z].getId());
+                                    undo.put(this.snap[x][y][z].getNativeBlock());
+                                    changeBlock(this.snap[x][y][z].getNativeBlock(), this.snap[x][y][z].getId(), true);
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        for (BlockWrapper[][] firstSnapSlice : this.firstSnap)
-        {
-            for (BlockWrapper[] firstSnapString : firstSnapSlice)
-            {
-                for (final BlockWrapper block : firstSnapString)
-                {
-                    if (block.getI() != block.getNativeBlock().getTypeId())
-                    {
-                        undo.put(block.getNativeBlock());
                     }
                 }
             }
@@ -279,7 +238,8 @@ public class RandomErodeBrush extends Brush
                             {
                                 if (this.fill(x, y, z))
                                 {
-                                    this.snap[x][y][z].getNativeBlock().setTypeId(this.snap[x][y][z].getId());
+                                    undo.put(this.snap[x][y][z].getNativeBlock());
+                                    changeBlock(this.snap[x][y][z].getNativeBlock(), this.snap[x][y][z].getId(), true);
                                 }
                             }
                         }
@@ -310,24 +270,11 @@ public class RandomErodeBrush extends Brush
                             {
                                 if (this.erode(x, y, z))
                                 {
-                                    this.snap[x][y][z].getNativeBlock().setTypeId(0);
+                                    undo.put(this.snap[x][y][z].getNativeBlock());
+                                    changeBlock(this.snap[x][y][z].getNativeBlock(), 0, true);
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        for (BlockWrapper[][] firstSnapSlice : this.firstSnap)
-        {
-            for (BlockWrapper[] firstSnapString : firstSnapSlice)
-            {
-                for (final BlockWrapper block : firstSnapString)
-                {
-                    if (block.getI() != block.getNativeBlock().getTypeId())
-                    {
-                        undo.put(block.getNativeBlock());
                     }
                 }
             }
@@ -340,8 +287,6 @@ public class RandomErodeBrush extends Brush
     protected final void arrow(final SnipeData v)
     {
         this.bsize = v.getBrushSize();
-
-        this.snap = new BlockWrapper[0][0][0];
 
         this.erodeFace = this.generator.nextInt(5) + 1;
         this.fillFace = this.generator.nextInt(3) + 3;
@@ -362,8 +307,6 @@ public class RandomErodeBrush extends Brush
     protected final void powder(final SnipeData v)
     {
         this.bsize = v.getBrushSize();
-
-        this.snap = new BlockWrapper[0][0][0];
 
         this.erodeFace = this.generator.nextInt(3) + 3;
         this.fillFace = this.generator.nextInt(5) + 1;
@@ -394,7 +337,6 @@ public class RandomErodeBrush extends Brush
         private boolean solid;
         private Block nativeBlock;
         private int id;
-        private int i;
 
         /**
          * @param bl
@@ -403,7 +345,6 @@ public class RandomErodeBrush extends Brush
 		public BlockWrapper(final Block bl)
         {
             this.setNativeBlock(bl);
-            this.setI(bl.getTypeId());
             switch (bl.getType())
             {
                 case AIR:
@@ -458,16 +399,6 @@ public class RandomErodeBrush extends Brush
         public void setId(int id)
         {
             this.id = id;
-        }
-
-        public int getI()
-        {
-            return i;
-        }
-
-        public void setI(int i)
-        {
-            this.i = i;
         }
     }
 
