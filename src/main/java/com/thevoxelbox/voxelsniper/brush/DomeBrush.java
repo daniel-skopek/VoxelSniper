@@ -5,6 +5,7 @@ import java.util.Set;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 
 import org.bukkit.block.Block;
@@ -58,7 +59,9 @@ public class DomeBrush extends Brush
         final Undo undo = new Undo();
 
         final int brushSizeTimesVoxelHeight = v.getBrushSize() * absoluteHeight;
-        final double stepScale = ((v.getBrushSize() * v.getBrushSize()) + brushSizeTimesVoxelHeight + brushSizeTimesVoxelHeight) / 5;
+        final int largestRadius = Math.max(v.getBrushSize(), absoluteHeight);
+        // Between one and five steps per block: no endless loop for small domes and no needless work for big ones.
+        final double stepScale = SnipeLimits.clamp(((v.getBrushSize() * v.getBrushSize()) + brushSizeTimesVoxelHeight + brushSizeTimesVoxelHeight) / 5, largestRadius, 5 * largestRadius);
 
         final double stepSize = 1 / stepScale;
 
@@ -91,7 +94,7 @@ public class DomeBrush extends Brush
             if (currentTargetBlock.getTypeId() != v.getVoxelId() || currentTargetBlock.getData() != v.getData())
             {
                 undo.put(currentTargetBlock);
-                currentTargetBlock.setTypeIdAndData(v.getVoxelId(), v.getData(), true);
+                changeBlock(currentTargetBlock, v.getVoxelId(), v.getData(), true);
             }
         }
 

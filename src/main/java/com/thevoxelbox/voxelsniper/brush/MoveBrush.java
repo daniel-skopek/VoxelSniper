@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -137,13 +138,13 @@ public class MoveBrush extends Brush
 
             for (final BlockState blockState : selection.getBlockStates())
             {
-                blockState.getBlock().setType(Material.AIR);
+                changeBlock(blockState.getBlock(), Material.AIR.getId(), true);
             }
             for (final BlockState blockState : selection.getBlockStates())
             {
                 final Block affectedBlock = world.getBlockAt(blockState.getX() + direction[0], blockState.getY() + direction[1], blockState.getZ() + direction[2]);
-                affectedBlock.setTypeId(blockState.getTypeId(), !MoveBrush.BREAKABLE_MATERIALS.contains(blockState.getType()));
-                affectedBlock.setData(blockState.getRawData());
+                changeBlock(affectedBlock, blockState.getTypeId(), !MoveBrush.BREAKABLE_MATERIALS.contains(blockState.getType()));
+                changeData(affectedBlock, blockState.getRawData());
             }
         }
     }
@@ -286,7 +287,7 @@ public class MoveBrush extends Brush
                     final int highX = (this.location1.getBlockX() >= this.location2.getBlockX()) ? this.location1.getBlockX() : this.location2.getBlockX();
                     final int highY = (this.location1.getBlockY() >= this.location2.getBlockY()) ? this.location1.getBlockY() : this.location2.getBlockY();
                     final int highZ = (this.location1.getBlockZ() >= this.location2.getBlockZ()) ? this.location1.getBlockZ() : this.location2.getBlockZ();
-                    if (Math.abs(highX - lowX) * Math.abs(highZ - lowZ) * Math.abs(highY - lowY) > Selection.MAX_BLOCK_COUNT)
+                    if (SnipeLimits.volume(lowX, lowY, lowZ, highX, highY, highZ) > Selection.MAX_BLOCK_COUNT)
                     {
                         throw new Exception(ChatColor.RED + "Selection size above hardcoded limit, please use a smaller selection.");
                     }

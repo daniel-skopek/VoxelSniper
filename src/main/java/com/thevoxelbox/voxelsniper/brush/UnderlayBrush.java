@@ -193,7 +193,7 @@ public class UnderlayBrush extends PerformBrush
             }
             if (par[i].startsWith("d"))
             {
-                this.depth = Integer.parseInt(par[i].replace("d", ""));
+                this.depth = Math.max(1, limitSize(v, Integer.parseInt(par[i].replace("d", ""))));
                 v.owner().getPlayer().sendMessage(ChatColor.AQUA + "Depth set to " + this.depth);
             }
             else if (par[i].startsWith("all"))

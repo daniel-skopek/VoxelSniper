@@ -20,9 +20,9 @@ public class EllipseBrush extends PerformBrush
     private static final int STEPS_MIN = 1;
     private static final int STEPS_MAX = 2000;
     private static final int STEPS_DEFAULT = 200;
-    private int xscl;
-    private int yscl;
-    private int steps;
+    private int xscl = SCL_DEFAULT;
+    private int yscl = SCL_DEFAULT;
+    private int steps = STEPS_DEFAULT;
     private double stepSize;
     private boolean fill;
 
@@ -244,7 +244,7 @@ public class EllipseBrush extends PerformBrush
                         v.sendMessage(ChatColor.AQUA + "Invalid X scale (" + SCL_MIN + "-" + SCL_MAX + ")");
                         continue;
                     }
-                    this.xscl = tempXScale;
+                    this.xscl = Math.max(SCL_MIN, limitSize(v, tempXScale));
                     v.sendMessage(ChatColor.AQUA + "X-scale modifier set to: " + this.xscl);
                 }
                 else if (parameter.startsWith("y"))
@@ -255,7 +255,7 @@ public class EllipseBrush extends PerformBrush
                         v.sendMessage(ChatColor.AQUA + "Invalid Y scale (" + SCL_MIN + "-" + SCL_MAX + ")");
                         continue;
                     }
-                    this.yscl = tempYScale;
+                    this.yscl = Math.max(SCL_MIN, limitSize(v, tempYScale));
                     v.sendMessage(ChatColor.AQUA + "Y-scale modifier set to: " + this.yscl);
                 }
                 else if (parameter.startsWith("t"))

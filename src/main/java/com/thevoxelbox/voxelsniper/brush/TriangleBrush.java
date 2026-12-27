@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.brush.perform.PerformBrush;
 import org.bukkit.ChatColor;
 
@@ -30,31 +31,36 @@ public class TriangleBrush extends PerformBrush
         this.setName("Triangle");
     }
 
+    /**
+     * The coordinates are cut off towards zero when blocks are placed, so the half block has to point away from it.
+     */
+    private static double awayFromZero(final int coordinate)
+    {
+        return coordinate < 0 ? coordinate - .5 : coordinate + .5;
+    }
+
     private void triangleA(final SnipeData v)
     {
         switch (this.cornernumber)
         {
             case 1:
-                this.coordsOne[0] = this.getTargetBlock().getX() + .5 * this.getTargetBlock().getX() / Math.abs(this.getTargetBlock().getX()); // I hate you sometimes, Notch. Really? Every quadrant is
-                // different?
+                this.coordsOne[0] = awayFromZero(this.getTargetBlock().getX());
                 this.coordsOne[1] = this.getTargetBlock().getY() + .5;
-                this.coordsOne[2] = this.getTargetBlock().getZ() + .5 * this.getTargetBlock().getZ() / Math.abs(this.getTargetBlock().getZ());
+                this.coordsOne[2] = awayFromZero(this.getTargetBlock().getZ());
                 this.cornernumber = 2;
                 v.sendMessage(ChatColor.GRAY + "First Corner set.");
                 break;
             case 2:
-                this.coordsTwo[0] = this.getTargetBlock().getX() + .5 * this.getTargetBlock().getX() / Math.abs(this.getTargetBlock().getX()); // I hate you sometimes, Notch. Really? Every quadrant is
-                // different?
+                this.coordsTwo[0] = awayFromZero(this.getTargetBlock().getX());
                 this.coordsTwo[1] = this.getTargetBlock().getY() + .5;
-                this.coordsTwo[2] = this.getTargetBlock().getZ() + .5 * this.getTargetBlock().getZ() / Math.abs(this.getTargetBlock().getZ());
+                this.coordsTwo[2] = awayFromZero(this.getTargetBlock().getZ());
                 this.cornernumber = 3;
                 v.sendMessage(ChatColor.GRAY + "Second Corner set.");
                 break;
             case 3:
-                this.coordsThree[0] = this.getTargetBlock().getX() + .5 * this.getTargetBlock().getX() / Math.abs(this.getTargetBlock().getX()); // I hate you sometimes, Notch. Really? Every quadrant is
-                // different?
+                this.coordsThree[0] = awayFromZero(this.getTargetBlock().getX());
                 this.coordsThree[1] = this.getTargetBlock().getY() + .5;
-                this.coordsThree[2] = this.getTargetBlock().getZ() + .5 * this.getTargetBlock().getZ() / Math.abs(this.getTargetBlock().getZ());
+                this.coordsThree[2] = awayFromZero(this.getTargetBlock().getZ());
                 this.cornernumber = 1;
                 v.sendMessage(ChatColor.GRAY + "Third Corner set.");
                 break;
@@ -93,6 +99,9 @@ public class TriangleBrush extends PerformBrush
         // Bigger vector determines brush size
         final int brushSize = (int) Math.ceil((lengthOne > lengthTwo) ? lengthOne : lengthTwo);
 
+        // The size is a radius for the other brushes, a side of a triangle is compared with the diameter
+        final int maxSize = 2 * SnipeLimits.getMaxSize(v.owner().getPlayer());
+
         // Calculate constant term
         final double planeConstant = this.normalVector[0] * this.coordsOne[0] + this.normalVector[1] * this.coordsOne[1] + this.normalVector[2] * this.coordsOne[2];
 
@@ -102,6 +111,10 @@ public class TriangleBrush extends PerformBrush
         if (lengthOne == 0 || lengthTwo == 0 || (this.coordsOne[0] == 0 && this.coordsOne[1] == 0 && this.coordsOne[2] == 0) || (this.coordsTwo[0] == 0 && this.coordsTwo[1] == 0 && this.coordsTwo[2] == 0) || (this.coordsThree[0] == 0 && this.coordsThree[1] == 0 && this.coordsThree[2] == 0))
         {
             v.sendMessage(ChatColor.RED + "ERROR: Invalid corners, please try again.");
+        }
+        else if (brushSize > maxSize)
+        {
+            v.sendMessage(ChatColor.RED + "ERROR: The triangle is too big, the distance of the corners from the first one can be at most " + maxSize + ". Try again.");
         }
         else
         {

@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -12,6 +13,7 @@ import org.bukkit.block.Block;
  */
 public class SetRedstoneFlipBrush extends Brush
 {
+    private static final int SELECTION_SIZE_MAX = 5000000;
     private Block block = null;
     private Undo undo;
     private boolean northSouth = true;
@@ -24,7 +26,7 @@ public class SetRedstoneFlipBrush extends Brush
         this.setName("Set Redstone Flip");
     }
 
-    private boolean set(final Block bl)
+    private boolean set(final Block bl, final SnipeData v)
     {
         if (this.block == null)
         {
@@ -34,6 +36,12 @@ public class SetRedstoneFlipBrush extends Brush
         else
         {
             this.undo = new Undo();
+            if (!this.block.getWorld().equals(bl.getWorld()) || SnipeLimits.volume(this.block, bl) > SELECTION_SIZE_MAX)
+            {
+                v.sendMessage(ChatColor.RED + "Both points have to be in the same world and the selection must not be bigger than " + SELECTION_SIZE_MAX + " blocks.");
+                this.block = null;
+                return false;
+            }
             final int lowX = (this.block.getX() <= bl.getX()) ? this.block.getX() : bl.getX();
             final int lowY = (this.block.getY() <= bl.getY()) ? this.block.getY() : bl.getY();
             final int lowZ = (this.block.getZ() <= bl.getZ()) ? this.block.getZ() : bl.getZ();
@@ -66,12 +74,12 @@ public class SetRedstoneFlipBrush extends Brush
                 if ((bl.getData() % 4) == 1)
                 {
                     this.undo.put(bl);
-                    bl.setData((byte) (bl.getData() + 2));
+                    changeData(bl, (byte) (bl.getData() + 2));
                 }
                 else if ((bl.getData() % 4) == 3)
                 {
                     this.undo.put(bl);
-                    bl.setData((byte) (bl.getData() - 2));
+                    changeData(bl, (byte) (bl.getData() - 2));
                 }
             }
             else
@@ -79,12 +87,12 @@ public class SetRedstoneFlipBrush extends Brush
                 if ((bl.getData() % 4) == 2)
                 {
                     this.undo.put(bl);
-                    bl.setData((byte) (bl.getData() - 2));
+                    changeData(bl, (byte) (bl.getData() - 2));
                 }
                 else if ((bl.getData() % 4) == 0)
                 {
                     this.undo.put(bl);
-                    bl.setData((byte) (bl.getData() + 2));
+                    changeData(bl, (byte) (bl.getData() + 2));
                 }
             }
         }
@@ -93,7 +101,7 @@ public class SetRedstoneFlipBrush extends Brush
     @Override
     protected final void arrow(final SnipeData v)
     {
-        if (this.set(this.getTargetBlock()))
+        if (this.set(this.getTargetBlock(), v))
         {
             v.sendMessage(ChatColor.GRAY + "Point one");
         }
@@ -106,7 +114,7 @@ public class SetRedstoneFlipBrush extends Brush
     @Override
     protected final void powder(final SnipeData v)
     {
-        if (this.set(this.getLastBlock()))
+        if (this.set(this.getLastBlock(), v))
         {
             v.sendMessage(ChatColor.GRAY + "Point one");
         }

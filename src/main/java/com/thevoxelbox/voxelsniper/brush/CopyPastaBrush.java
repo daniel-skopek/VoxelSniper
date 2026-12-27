@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 
 import org.bukkit.ChatColor;
@@ -47,10 +48,11 @@ public class CopyPastaBrush extends Brush
             this.offsetPoint[i] = this.minPoint[i] - this.firstPoint[i]; // will always be negative or zero
         }
 
-        this.numBlocks = (this.arraySize[0]) * (this.arraySize[1]) * (this.arraySize[2]);
+        final long volume = SnipeLimits.volume(this.firstPoint[0], this.firstPoint[1], this.firstPoint[2], this.secondPoint[0], this.secondPoint[1], this.secondPoint[2]);
 
-        if (this.numBlocks > 0 && this.numBlocks < CopyPastaBrush.BLOCK_LIMIT)
+        if (volume < CopyPastaBrush.BLOCK_LIMIT)
         {
+            this.numBlocks = (int) volume;
             this.blockArray = new int[this.numBlocks];
             this.dataArray = new byte[this.numBlocks];
 
@@ -71,7 +73,7 @@ public class CopyPastaBrush extends Brush
         }
         else
         {
-            v.sendMessage(ChatColor.RED + "Copy area too big: " + this.numBlocks + "(Limit: " + CopyPastaBrush.BLOCK_LIMIT + ")");
+            v.sendMessage(ChatColor.RED + "Copy area too big: " + volume + "(Limit: " + CopyPastaBrush.BLOCK_LIMIT + ")");
         }
     }
 
@@ -109,9 +111,8 @@ public class CopyPastaBrush extends Brush
                     {
                         if (block.getTypeId() != this.blockArray[currentPosition] || block.getData() != this.dataArray[currentPosition])
                         {
-                            undo.put(block);
+                            pasteBlock(undo, block, this.blockArray[currentPosition], this.dataArray[currentPosition], true);
                         }
-                        block.setTypeIdAndData(this.blockArray[currentPosition], this.dataArray[currentPosition], true);
                     }
                 }
             }

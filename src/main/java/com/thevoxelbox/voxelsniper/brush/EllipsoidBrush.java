@@ -108,17 +108,17 @@ public class EllipsoidBrush extends PerformBrush
                 }
                 else if (parameter.startsWith("x"))
                 {
-                    this.xRad = Integer.parseInt(par[i].replace("x", ""));
+                    this.xRad = limitSize(v, Integer.parseInt(par[i].replace("x", "")));
                     v.sendMessage(ChatColor.AQUA + "X radius set to: " + this.xRad);
                 }
                 else if (parameter.startsWith("y"))
                 {
-                    this.yRad = Integer.parseInt(par[i].replace("y", ""));
+                    this.yRad = limitSize(v, Integer.parseInt(par[i].replace("y", "")));
                     v.sendMessage(ChatColor.AQUA + "Y radius set to: " + this.yRad);
                 }
                 else if (parameter.startsWith("z"))
                 {
-                    this.zRad = Integer.parseInt(par[i].replace("z", ""));
+                    this.zRad = limitSize(v, Integer.parseInt(par[i].replace("z", "")));
                     v.sendMessage(ChatColor.AQUA + "Z radius set to: " + this.zRad);
                 }
                 else if (parameter.equalsIgnoreCase("true"))

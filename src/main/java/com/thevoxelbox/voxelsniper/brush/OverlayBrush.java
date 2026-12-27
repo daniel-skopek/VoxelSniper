@@ -210,12 +210,8 @@ public class OverlayBrush extends PerformBrush
             }
             if (parameter.startsWith("d"))
             {
-                this.depth = Integer.parseInt(parameter.replace("d", ""));
+                this.depth = Math.max(1, limitSize(v, Integer.parseInt(parameter.replace("d", ""))));
                 v.sendMessage(ChatColor.AQUA + "Depth set to " + this.depth);
-                if (this.depth < 1)
-                {
-                    this.depth = 1;
-                }
             }
             else if (parameter.startsWith("all"))
             {

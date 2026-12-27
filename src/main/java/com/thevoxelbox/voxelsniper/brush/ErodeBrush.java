@@ -8,6 +8,7 @@ import com.martiansoftware.jsap.UnflaggedOption;
 import com.martiansoftware.jsap.stringparsers.EnumeratedStringParser;
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 import com.thevoxelbox.voxelsniper.jsap.HelpJSAP;
 import com.thevoxelbox.voxelsniper.jsap.NullableIntegerStringParser;
@@ -34,6 +35,7 @@ import java.util.Map;
 public class ErodeBrush extends Brush
 {
     private static final Vector[] FACES_TO_CHECK = {new Vector(0, 0, 1), new Vector(0, 0, -1), new Vector(0, 1, 0), new Vector(0, -1, 0), new Vector(1, 0, 0), new Vector(-1, 0, 0)};
+    private static final int RECURSION_MAX = 10;
     private final HelpJSAP parser = new HelpJSAP("/b e", "Brush for eroding landscape.", ChatPaginator.GUARANTEED_NO_WRAP_CHAT_PAGE_WIDTH);
     private ErosionPreset currentPreset = new ErosionPreset(0, 1, 0, 1);
 
@@ -105,7 +107,7 @@ public class ErodeBrush extends Brush
         for (final BlockWrapper blockWrapper : blockChangeTracker.getAll())
         {
             undo.put(blockWrapper.getBlock());
-            blockWrapper.getBlock().setTypeIdAndData(blockWrapper.getMaterial().getId(), blockWrapper.getData(), true);
+            changeBlock(blockWrapper.getBlock(), blockWrapper.getMaterial().getId(), blockWrapper.getData(), true);
         }
 
         v.owner().storeUndo(undo);
@@ -274,12 +276,12 @@ public class ErodeBrush extends Brush
 
         if (result.getObject("fillrecursion") != null)
         {
-            this.currentPreset = new ErosionPreset(this.currentPreset.getErosionFaces(), this.currentPreset.getErosionRecursion(), this.currentPreset.getFillFaces(), result.getInt("fillrecursion"));
+            this.currentPreset = new ErosionPreset(this.currentPreset.getErosionFaces(), this.currentPreset.getErosionRecursion(), this.currentPreset.getFillFaces(), limitRecursion(result.getInt("fillrecursion"), v));
         }
 
         if (result.getObject("eroderecursion") != null)
         {
-            this.currentPreset = new ErosionPreset(this.currentPreset.getErosionFaces(), result.getInt("eroderecursion"), this.currentPreset.getFillFaces(), this.currentPreset.getFillRecursion());
+            this.currentPreset = new ErosionPreset(this.currentPreset.getErosionFaces(), limitRecursion(result.getInt("eroderecursion"), v), this.currentPreset.getFillFaces(), this.currentPreset.getFillRecursion());
         }
 
         if (!currentPreset.equals(currentPresetBackup))
@@ -301,6 +303,15 @@ public class ErodeBrush extends Brush
                 v.sendMessage(ChatColor.AQUA + "Fill recursions set to: " + ChatColor.WHITE + currentPreset.getFillRecursion());
             }
         }
+    }
+
+    private static int limitRecursion(final int recursion, final SnipeData v)
+    {
+        if (recursion > RECURSION_MAX)
+        {
+            v.sendMessage(ChatColor.RED + "Recursions are limited to " + RECURSION_MAX + ".");
+        }
+        return SnipeLimits.clamp(recursion, 0, RECURSION_MAX);
     }
 
     /**

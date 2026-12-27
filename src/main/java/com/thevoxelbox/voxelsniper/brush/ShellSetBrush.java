@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.block.Block;
@@ -50,13 +51,13 @@ public class ShellSetBrush extends Brush
             final int highY = (this.block.getY() >= bl.getY()) ? this.block.getY() : bl.getY();
             final int highZ = (this.block.getZ() >= bl.getZ()) ? this.block.getZ() : bl.getZ();
 
-            if (Math.abs(highX - lowX) * Math.abs(highZ - lowZ) * Math.abs(highY - lowY) > MAX_SIZE)
+            if (SnipeLimits.volume(lowX, lowY, lowZ, highX, highY, highZ) > MAX_SIZE)
             {
                 v.sendMessage(ChatColor.RED + "Selection size above hardcoded limit, please use a smaller selection.");
             }
             else
             {
-                final ArrayList<Block> blocks = new ArrayList<Block>(((Math.abs(highX - lowX) * Math.abs(highZ - lowZ) * Math.abs(highY - lowY)) / 2));
+                final ArrayList<Block> blocks = new ArrayList<Block>();
                 for (int y = lowY; y <= highY; y++)
                 {
                     for (int x = lowX; x <= highX; x++)
@@ -105,7 +106,7 @@ public class ShellSetBrush extends Brush
                     if (currentBlock.getTypeId() != v.getVoxelId())
                     {
                         undo.put(currentBlock);
-                        currentBlock.setTypeId(v.getVoxelId());
+                        changeBlock(currentBlock, v.getVoxelId(), true);
                     }
                 }
                 v.owner().storeUndo(undo);

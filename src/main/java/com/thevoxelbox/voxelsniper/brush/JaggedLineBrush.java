@@ -27,6 +27,8 @@ public class JaggedLineBrush extends PerformBrush
     private static final int RECURSION_DEFAULT = 3;
     private static final int RECURSION_MAX = 10;
     private static final int SPREAD_DEFAULT = 3;
+    private static final int SPREAD_MIN = 1;
+    private static final int SPREAD_MAX = 10;
 
     private Random random = new Random();
     private Vector originCoords = null;
@@ -135,8 +137,15 @@ public class JaggedLineBrush extends PerformBrush
                 else if (parameter.startsWith("s"))
                 {
                     final int temp = Integer.parseInt(parameter.substring(1));
-                    this.spread = temp;
-                    v.sendMessage(ChatColor.GREEN + "Spread set to: " + this.spread);
+                    if (temp >= SPREAD_MIN && temp <= SPREAD_MAX)
+                    {
+                        this.spread = temp;
+                        v.sendMessage(ChatColor.GREEN + "Spread set to: " + this.spread);
+                    }
+                    else
+                    {
+                        v.sendMessage(ChatColor.RED + "ERROR: Spread must be " + SPREAD_MIN + "-" + SPREAD_MAX);
+                    }
                 }
             }
             catch (Exception exception)

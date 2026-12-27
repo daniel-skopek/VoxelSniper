@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.brush.perform.PerformBrush;
 import org.bukkit.ChatColor;
 import org.bukkit.util.NumberConversions;
@@ -115,6 +116,16 @@ public class ThreePointCircleBrush extends PerformBrush
 
         // Calculate radius of circumcircle and determine brushsize
         final double radius = circumcenter.distance(new Vector(this.coordsOne.getX(), this.coordsOne.getY(), this.coordsOne.getZ()));
+        final int maxSize = SnipeLimits.getMaxSize(v.owner().getPlayer());
+        if (!(radius <= maxSize))
+        {
+            // Also true for NaN, which three points in a line can give.
+            v.sendMessage(ChatColor.RED + "ERROR: The circle is too big, its radius can be at most " + maxSize + ". Try again.");
+            this.coordsOne = null;
+            this.coordsTwo = null;
+            this.coordsThree = null;
+            return;
+        }
         final int brushSize = NumberConversions.ceil(radius) + 1;
 
         for (int x = -brushSize; x <= brushSize; x++)

@@ -5,6 +5,7 @@ import java.util.Random;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 
 import org.bukkit.ChatColor;
@@ -43,6 +44,8 @@ public class HeatRayBrush extends Brush
     private static final double REQUIRED_AIR_DENSITY = 0;
 
     private static final ArrayList<Material> FLAMABLE_BLOCKS = new ArrayList<Material>();
+
+    private static final int OCTAVES_MAX = 32;
 
     private int octaves = 5;
     private double frequency = 1;
@@ -101,14 +104,14 @@ public class HeatRayBrush extends Brush
                         if (currentBlock.isLiquid())
                         {
                             undo.put(currentBlock);
-                            currentBlock.setType(Material.AIR);
+                            changeBlock(currentBlock, Material.AIR.getId(), true);
                             continue;
                         }
 
                         if (HeatRayBrush.FLAMABLE_BLOCKS.contains(currentBlock.getType()))
                         {
                             undo.put(currentBlock);
-                            currentBlock.setType(Material.FIRE);
+                            changeBlock(currentBlock, Material.FIRE.getId(), true);
                             continue;
                         }
 
@@ -124,7 +127,7 @@ public class HeatRayBrush extends Brush
                                 undo.put(currentBlock);
                                 if (currentBlock.getType() != Material.OBSIDIAN)
                                 {
-                                    currentBlock.setType(Material.OBSIDIAN);
+                                    changeBlock(currentBlock, Material.OBSIDIAN.getId(), true);
                                 }
                             }
                             else if (cobbleDensity >= HeatRayBrush.REQUIRED_COBBLE_DENSITY)
@@ -132,7 +135,7 @@ public class HeatRayBrush extends Brush
                                 undo.put(currentBlock);
                                 if (currentBlock.getType() != Material.COBBLESTONE)
                                 {
-                                    currentBlock.setType(Material.COBBLESTONE);
+                                    changeBlock(currentBlock, Material.COBBLESTONE.getId(), true);
                                 }
                             }
                             else if (fireDensity >= HeatRayBrush.REQUIRED_FIRE_DENSITY)
@@ -140,7 +143,7 @@ public class HeatRayBrush extends Brush
                                 undo.put(currentBlock);
                                 if (currentBlock.getType() != Material.FIRE)
                                 {
-                                    currentBlock.setType(Material.FIRE);
+                                    changeBlock(currentBlock, Material.FIRE.getId(), true);
                                 }
                             }
                             else if (airDensity >= HeatRayBrush.REQUIRED_AIR_DENSITY)
@@ -148,7 +151,7 @@ public class HeatRayBrush extends Brush
                                 undo.put(currentBlock);
                                 if (currentBlock.getType() != Material.AIR)
                                 {
-                                    currentBlock.setType(Material.AIR);
+                                    changeBlock(currentBlock, Material.AIR.getId(), true);
                                 }
                             }
                         }
@@ -199,7 +202,7 @@ public class HeatRayBrush extends Brush
             }
             if (parameter.startsWith("oct"))
             {
-                this.octaves = Integer.valueOf(parameter.replace("oct", ""));
+                this.octaves = SnipeLimits.clamp(Integer.valueOf(parameter.replace("oct", "")), 1, OCTAVES_MAX);
                 v.getVoxelMessage().custom(ChatColor.GREEN + "Octaves: " + this.octaves);
             }
             else if (parameter.startsWith("amp"))

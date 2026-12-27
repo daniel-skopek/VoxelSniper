@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 
 import org.bukkit.ChatColor;
 
@@ -13,6 +14,8 @@ import org.bukkit.ChatColor;
  */
 public class CloneStampBrush extends StampBrush
 {
+    private static final int MAX_VOLUME = 5000000;
+
     /**
      *
      */
@@ -62,6 +65,12 @@ public class CloneStampBrush extends StampBrush
         {
             yEndPoint = this.getWorld().getMaxHeight() - 1;
             v.sendMessage(ChatColor.DARK_PURPLE + "Warning: off-world end position.");
+        }
+
+        if (SnipeLimits.volume(-brushSize, yStartingPoint, -brushSize, brushSize, yEndPoint, brushSize) > MAX_VOLUME)
+        {
+            v.sendMessage(ChatColor.RED + "Selection size above hardcoded limit, please use a smaller size or height.");
+            return;
         }
 
         final double bSquared = Math.pow(brushSize, 2);
@@ -159,7 +168,7 @@ public class CloneStampBrush extends StampBrush
         }
         else if (parameter.startsWith("c"))
         {
-            v.setcCen(Integer.parseInt(parameter.replace("c", "")));
+            v.setcCen(SnipeLimits.limitHeight(v.owner().getPlayer(), Integer.parseInt(parameter.replace("c", ""))));
             v.sendMessage(ChatColor.BLUE + "Center set to " + v.getcCen());
         }
     }

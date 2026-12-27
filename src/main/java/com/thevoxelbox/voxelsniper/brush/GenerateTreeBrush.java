@@ -5,6 +5,7 @@ import java.util.Random;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 
 import org.bukkit.ChatColor;
@@ -22,6 +23,7 @@ public class GenerateTreeBrush extends Brush
 {
     // Tree Variables.
     private Random randGenerator = new Random();
+    private static final int NODE_SIZE_MAX = 10;
     private ArrayList<Block> branchBlocks = new ArrayList<Block>();
     private Undo undo;
     // If these default values are edited. Remember to change default values in the default preset.
@@ -94,7 +96,7 @@ public class GenerateTreeBrush extends Brush
             }
 
             // Creates a branch block.
-            this.clampY(blockPositionX, blockPositionY, blockPositionZ).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+            changeBlock(this.clampY(blockPositionX, blockPositionY, blockPositionZ), Material.LOG.getId(), this.woodType, false);
             this.branchBlocks.add(this.clampY(blockPositionX, blockPositionY, blockPositionZ));
         }
 
@@ -139,7 +141,7 @@ public class GenerateTreeBrush extends Brush
                                     this.undo.put(this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ + z));
                                 }
                                 // Creates block.
-                                this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ + z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ + z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -150,7 +152,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ - z));
                                 }
-                                this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ - z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX + x, blockPositionY + y, blockPositionZ - z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -161,7 +163,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ + z));
                                 }
-                                this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ + z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ + z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -172,7 +174,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ - z));
                                 }
-                                this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ - z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX - x, blockPositionY + y, blockPositionZ - z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -183,7 +185,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ + z));
                                 }
-                                this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ + z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ + z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -194,7 +196,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ - z));
                                 }
-                                this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ - z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX + x, blockPositionY - y, blockPositionZ - z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -205,7 +207,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ + z));
                                 }
-                                this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ + z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ + z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                         if (this.randGenerator.nextInt(100) >= 30)
@@ -216,7 +218,7 @@ public class GenerateTreeBrush extends Brush
                                 {
                                     this.undo.put(this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ - z));
                                 }
-                                this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ - z).setTypeIdAndData(Material.LEAVES.getId(), this.leafType, false);
+                                changeBlock(this.clampY(blockPositionX - x, blockPositionY - y, blockPositionZ - z), Material.LEAVES.getId(), this.leafType, false);
                             }
                         }
                     }
@@ -270,7 +272,7 @@ public class GenerateTreeBrush extends Brush
                     this.undo.put(this.clampY(blockPositionX, blockPositionY, blockPositionZ));
 
                     // Place log block.
-                    this.clampY(blockPositionX, blockPositionY, blockPositionZ).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+                    changeBlock(this.clampY(blockPositionX, blockPositionY, blockPositionZ), Material.LOG.getId(), this.woodType, false);
                 }
                 else
                 {
@@ -361,7 +363,7 @@ public class GenerateTreeBrush extends Brush
                             this.undo.put(this.clampY(blockPositionX + x, blockPositionY, blockPositionZ + z));
                         }
                         // Creates block.
-                        this.clampY(blockPositionX + x, blockPositionY, blockPositionZ + z).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+                        changeBlock(this.clampY(blockPositionX + x, blockPositionY, blockPositionZ + z), Material.LOG.getId(), this.woodType, false);
                     }
                     if (this.getWorld().getBlockTypeIdAt(blockPositionX + x, blockPositionY, blockPositionZ - z) == Material.AIR.getId())
                     {
@@ -369,7 +371,7 @@ public class GenerateTreeBrush extends Brush
                         {
                             this.undo.put(this.clampY(blockPositionX + x, blockPositionY, blockPositionZ - z));
                         }
-                        this.clampY(blockPositionX + x, blockPositionY, blockPositionZ - z).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+                        changeBlock(this.clampY(blockPositionX + x, blockPositionY, blockPositionZ - z), Material.LOG.getId(), this.woodType, false);
                     }
                     if (this.getWorld().getBlockTypeIdAt(blockPositionX - x, blockPositionY, blockPositionZ + z) == Material.AIR.getId())
                     {
@@ -377,7 +379,7 @@ public class GenerateTreeBrush extends Brush
                         {
                             this.undo.put(this.clampY(blockPositionX - x, blockPositionY, blockPositionZ + z));
                         }
-                        this.clampY(blockPositionX - x, blockPositionY, blockPositionZ + z).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+                        changeBlock(this.clampY(blockPositionX - x, blockPositionY, blockPositionZ + z), Material.LOG.getId(), this.woodType, false);
                     }
                     if (this.getWorld().getBlockTypeIdAt(blockPositionX - x, blockPositionY, blockPositionZ - z) == Material.AIR.getId())
                     {
@@ -385,7 +387,7 @@ public class GenerateTreeBrush extends Brush
                         {
                             this.undo.put(this.clampY(blockPositionX - x, blockPositionY, blockPositionZ - z));
                         }
-                        this.clampY(blockPositionX - x, blockPositionY, blockPositionZ - z).setTypeIdAndData(Material.LOG.getId(), this.woodType, false);
+                        changeBlock(this.clampY(blockPositionX - x, blockPositionY, blockPositionZ - z), Material.LOG.getId(), this.woodType, false);
                     }
                 }
             }
@@ -618,7 +620,7 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("tt"))
                 { // Tree Thickness
-                    this.thickness = Integer.parseInt(parameter.replace("tt", ""));
+                    this.thickness = limitSize(v, Integer.parseInt(parameter.replace("tt", "")));
                     v.sendMessage(ChatColor.BLUE + "Thickness set to " + this.thickness);
                 }
                 else if (parameter.startsWith("rf"))
@@ -628,17 +630,17 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("sh"))
                 { // Starting Height
-                    this.startHeight = Integer.parseInt(parameter.replace("sh", ""));
+                    this.startHeight = SnipeLimits.limitHeight(v.owner().getPlayer(), Integer.parseInt(parameter.replace("sh", "")));
                     v.sendMessage(ChatColor.BLUE + "Starting Height set to " + this.startHeight);
                 }
                 else if (parameter.startsWith("rl"))
                 { // Root Length
-                    this.rootLength = Integer.parseInt(parameter.replace("rl", ""));
+                    this.rootLength = limitSize(v, Integer.parseInt(parameter.replace("rl", "")));
                     v.sendMessage(ChatColor.BLUE + "Root Length set to " + this.rootLength);
                 }
                 else if (parameter.startsWith("minr"))
                 { // Minimum Roots
-                    this.minRoots = Integer.parseInt(parameter.replace("minr", ""));
+                    this.minRoots = limitSize(v, Integer.parseInt(parameter.replace("minr", "")));
                     if (this.minRoots > this.maxRoots)
                     {
                         this.minRoots = this.maxRoots;
@@ -651,7 +653,7 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("maxr"))
                 { // Maximum Roots
-                    this.maxRoots = Integer.parseInt(parameter.replace("maxr", ""));
+                    this.maxRoots = limitSize(v, Integer.parseInt(parameter.replace("maxr", "")));
                     if (this.minRoots > this.maxRoots)
                     {
                         this.maxRoots = this.minRoots;
@@ -664,12 +666,12 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("ts"))
                 { // Trunk Slope Chance
-                    this.slopeChance = Integer.parseInt(parameter.replace("ts", ""));
+                    this.slopeChance = SnipeLimits.clamp(Integer.parseInt(parameter.replace("ts", "")), 1, 100);
                     v.sendMessage(ChatColor.BLUE + "Trunk Slope set to " + this.slopeChance);
                 }
                 else if (parameter.startsWith("minh"))
                 { // Height Minimum
-                    this.heightMininmum = Integer.parseInt(parameter.replace("minh", ""));
+                    this.heightMininmum = limitSize(v, Integer.parseInt(parameter.replace("minh", "")));
                     if (this.heightMininmum > this.heightMaximum)
                     {
                         this.heightMininmum = this.heightMaximum;
@@ -682,7 +684,7 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("maxh"))
                 { // Height Maximum
-                    this.heightMaximum = Integer.parseInt(parameter.replace("maxh", ""));
+                    this.heightMaximum = limitSize(v, Integer.parseInt(parameter.replace("maxh", "")));
                     if (this.heightMininmum > this.heightMaximum)
                     {
                         this.heightMaximum = this.heightMininmum;
@@ -695,17 +697,17 @@ public class GenerateTreeBrush extends Brush
                 }
                 else if (parameter.startsWith("bl"))
                 { // Branch Length
-                    this.branchLength = Integer.parseInt(parameter.replace("bl", ""));
+                    this.branchLength = limitSize(v, Integer.parseInt(parameter.replace("bl", "")));
                     v.sendMessage(ChatColor.BLUE + "Branch Length set to " + this.branchLength);
                 }
                 else if (parameter.startsWith("maxl"))
                 { // Leaf Node Max Size
-                    this.nodeMax = Integer.parseInt(parameter.replace("maxl", ""));
+                    this.nodeMax = SnipeLimits.clamp(Integer.parseInt(parameter.replace("maxl", "")), this.nodeMin, NODE_SIZE_MAX);
                     v.sendMessage(ChatColor.BLUE + "Leaf Max Thickness set to " + this.nodeMax + " (Default 4)");
                 }
                 else if (parameter.startsWith("minl"))
                 { // Leaf Node Min Size
-                    this.nodeMin = Integer.parseInt(parameter.replace("minl", ""));
+                    this.nodeMin = SnipeLimits.clamp(Integer.parseInt(parameter.replace("minl", "")), 0, this.nodeMax);
                     v.sendMessage(ChatColor.BLUE + "Leaf Min Thickness set to " + this.nodeMin + " (Default 3)");
 
                     // -------

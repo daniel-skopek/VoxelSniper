@@ -2,6 +2,7 @@ package com.thevoxelbox.voxelsniper.brush;
 
 import com.thevoxelbox.voxelsniper.Message;
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.ChatColor;
 import org.bukkit.Chunk;
@@ -13,7 +14,9 @@ import org.bukkit.Chunk;
  */
 public class CanyonSelectionBrush extends CanyonBrush
 {
+    private static final int MAX_CHUNKS = 64;
     private boolean first = true;
+    private String worldName;
     private int fx;
     private int fz;
 
@@ -31,11 +34,17 @@ public class CanyonSelectionBrush extends CanyonBrush
 
         if (this.first)
         {
+            this.worldName = chunk.getWorld().getName();
             this.fx = chunk.getX();
             this.fz = chunk.getZ();
 
             v.sendMessage(ChatColor.YELLOW + "First point selected!");
             this.first = !this.first;
+        }
+        else if (!chunk.getWorld().getName().equals(this.worldName))
+        {
+            v.sendMessage(ChatColor.RED + "You selected points in different worlds!");
+            this.first = true;
         }
         else
         {
@@ -48,6 +57,12 @@ public class CanyonSelectionBrush extends CanyonBrush
 
     private void selection(final int lowX, final int lowZ, final int highX, final int highZ, final SnipeData v)
     {
+        if (SnipeLimits.volume(lowX, 0, lowZ, highX, 0, highZ) > MAX_CHUNKS)
+        {
+            v.sendMessage(ChatColor.RED + "Selection is too big, the limit is " + MAX_CHUNKS + " chunks.");
+            return;
+        }
+
         final Undo undo = new Undo();
 
         for (int x = lowX; x <= highX; x++)
