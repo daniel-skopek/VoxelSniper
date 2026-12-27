@@ -7,7 +7,9 @@ import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.Maps;
 import com.google.common.collect.MutableClassToInstanceMap;
+import com.thevoxelbox.voxelsniper.brush.Brush;
 import com.thevoxelbox.voxelsniper.brush.IBrush;
+import com.thevoxelbox.voxelsniper.brush.PunishBrush;
 import com.thevoxelbox.voxelsniper.brush.SnipeBrush;
 import com.thevoxelbox.voxelsniper.brush.perform.PerformBrush;
 import com.thevoxelbox.voxelsniper.brush.perform.Performer;
@@ -16,13 +18,15 @@ import com.thevoxelbox.voxelsniper.event.SniperReplaceMaterialChangedEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.material.MaterialData;
 
-import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.UUID;
@@ -130,7 +134,7 @@ public class Sniper
                         }
                         else
                         {
-                            RangeBlockHelper rangeBlockHelper = snipeData.isRanged() ? new RangeBlockHelper(getPlayer(), getPlayer().getWorld(), snipeData.getRange()) : new RangeBlockHelper(getPlayer(), getPlayer().getWorld());
+                            RangeBlockHelper rangeBlockHelper = createRangeBlockHelper(snipeData);
                             targetBlock = snipeData.isRanged() ? rangeBlockHelper.getRangeBlock() : rangeBlockHelper.getTargetBlock();
                         }
 
@@ -139,6 +143,11 @@ public class Sniper
                             case ARROW:
                                 if (targetBlock != null)
                                 {
+                                    if (SnipeLimits.isRestricted(getPlayer(), targetBlock.getTypeId()))
+                                    {
+                                        getPlayer().sendMessage("You are not allowed to use " + targetBlock.getType().name() + ".");
+                                        return true;
+                                    }
                                     int originalVoxel = snipeData.getVoxelId();
                                     snipeData.setVoxelId(targetBlock.getTypeId());
                                     SniperMaterialChangedEvent event = new SniperMaterialChangedEvent(this, toolId, new MaterialData(originalVoxel, snipeData.getData()), new MaterialData(snipeData.getVoxelId(), snipeData.getData()));
@@ -186,7 +195,7 @@ public class Sniper
                         }
                         else
                         {
-                            RangeBlockHelper rangeBlockHelper = snipeData.isRanged() ? new RangeBlockHelper(getPlayer(), getPlayer().getWorld(), snipeData.getRange()) : new RangeBlockHelper(getPlayer(), getPlayer().getWorld());
+                            RangeBlockHelper rangeBlockHelper = createRangeBlockHelper(snipeData);
                             targetBlock = snipeData.isRanged() ? rangeBlockHelper.getRangeBlock() : rangeBlockHelper.getTargetBlock();
                         }
 
@@ -265,7 +274,7 @@ public class Sniper
                 }
                 else
                 {
-                    RangeBlockHelper rangeBlockHelper = snipeData.isRanged() ? new RangeBlockHelper(getPlayer(), getPlayer().getWorld(), snipeData.getRange()) : new RangeBlockHelper(getPlayer(), getPlayer().getWorld());
+                    RangeBlockHelper rangeBlockHelper = createRangeBlockHelper(snipeData);
                     targetBlock = snipeData.isRanged() ? rangeBlockHelper.getRangeBlock() : rangeBlockHelper.getTargetBlock();
                     lastBlock = rangeBlockHelper.getLastBlock();
 
@@ -276,16 +285,83 @@ public class Sniper
                     }
                 }
 
-                if (sniperTool.getCurrentBrush() instanceof PerformBrush)
-                {
-                    PerformBrush performerBrush = (PerformBrush) sniperTool.getCurrentBrush();
-                    performerBrush.initP(snipeData);
-                }
+                limitSnipeData(snipeData, sniperTool.getCurrentBrush());
 
-                return sniperTool.getCurrentBrush().perform(snipeAction, snipeData, targetBlock, lastBlock);
+                SnipeSession session = SnipeSession.begin(this, getPlayer(), plugin.getVoxelSniperConfiguration());
+                try
+                {
+                    if (sniperTool.getCurrentBrush() instanceof PerformBrush)
+                    {
+                        PerformBrush performerBrush = (PerformBrush) sniperTool.getCurrentBrush();
+                        performerBrush.initP(snipeData);
+                    }
+
+                    return sniperTool.getCurrentBrush().perform(snipeAction, snipeData, targetBlock, lastBlock);
+                }
+                finally
+                {
+                    session.end();
+                }
             }
         }
         return false;
+    }
+
+    private RangeBlockHelper createRangeBlockHelper(SnipeData snipeData)
+    {
+        int maxRange = Math.max(0, plugin.getVoxelSniperConfiguration().getMaxRange());
+        int range = snipeData.isRanged() ? SnipeLimits.clamp(snipeData.getRange(), 0, maxRange) : maxRange;
+        return new RangeBlockHelper(getPlayer(), getPlayer().getWorld(), range);
+    }
+
+    /**
+     * Limits the settings right before they are used. Brush parameters and other plugins can set them without any check.
+     */
+    private void limitSnipeData(SnipeData snipeData, IBrush brush)
+    {
+        // The punish brush uses the size, height and center for the range, duration and level of a punishment.
+        if (brush instanceof PunishBrush)
+        {
+            return;
+        }
+        snipeData.setBrushSize(SnipeLimits.limitSize(getPlayer(), snipeData.getBrushSize()));
+        snipeData.setVoxelHeight(SnipeLimits.limitHeight(getPlayer(), snipeData.getVoxelHeight()));
+        snipeData.setcCen(SnipeLimits.limitHeight(getPlayer(), snipeData.getcCen()));
+    }
+
+    /**
+     * Passes parameters of a command to a brush. Some brushes change blocks while they read them.
+     *
+     * @param brush      Brush to configure
+     * @param parameters Parameters of the command
+     * @param snipeData  Data of the current tool
+     */
+    public void parseParameters(IBrush brush, String[] parameters, SnipeData snipeData)
+    {
+        SnipeSession session = SnipeSession.begin(this, getPlayer(), plugin.getVoxelSniperConfiguration());
+        try
+        {
+            if (brush instanceof Performer)
+            {
+                ((Performer) brush).parse(parameters, snipeData);
+            }
+            else
+            {
+                brush.parameters(parameters, snipeData);
+            }
+        }
+        catch (NumberFormatException exception)
+        {
+            getPlayer().sendMessage(ChatColor.RED + "Invalid brush parameters, a number was expected.");
+        }
+        catch (ArrayIndexOutOfBoundsException exception)
+        {
+            getPlayer().sendMessage(ChatColor.RED + "Invalid brush parameters, a value is missing.");
+        }
+        finally
+        {
+            session.end();
+        }
     }
 
     public IBrush setBrush(String toolId, Class<? extends IBrush> brush)
@@ -368,6 +444,7 @@ public class Sniper
 
     public void storeUndo(Undo undo)
     {
+        SnipeSession.undoStored(undo);
         if (VoxelSniper.getInstance().getVoxelSniperConfiguration().getUndoCacheSize() <= 0)
         {
             return;
@@ -379,6 +456,45 @@ public class Sniper
                 this.undoList.pollLast();
             }
             undoList.push(undo);
+            trimUndoBlocks();
+        }
+    }
+
+    /**
+     * Drops the oldest undos when they hold too many blocks. The most recent one is always kept.
+     */
+    private void trimUndoBlocks()
+    {
+        int maxBlocks = plugin.getVoxelSniperConfiguration().getMaxUndoBlocks();
+        long blocks = 0;
+        for (Iterator<Undo> it = undoList.iterator(); it.hasNext(); )
+        {
+            Undo undo = it.next();
+            blocks += undo.getSize();
+            if (blocks > maxBlocks && undo != undoList.peek())
+            {
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * Drops everything that refers to an unloaded world.
+     *
+     * @param world Unloaded world
+     */
+    void forgetWorld(World world)
+    {
+        for (Iterator<Undo> it = undoList.iterator(); it.hasNext(); )
+        {
+            if (it.next().isIn(world))
+            {
+                it.remove();
+            }
+        }
+        for (SniperTool tool : tools.values())
+        {
+            tool.forgetWorld(world);
         }
     }
 
@@ -564,6 +680,23 @@ public class Sniper
                 return null;
             }
             return setCurrentBrush(previousBrush);
+        }
+
+        private void forgetWorld(World world)
+        {
+            for (Class<? extends IBrush> brushClass : new ArrayList<Class<? extends IBrush>>(brushes.keySet()))
+            {
+                IBrush brush = brushes.get(brushClass);
+                if (brush instanceof Brush && ((Brush) brush).isIn(world))
+                {
+                    // Brushes keep blocks in their own fields, a new instance is the only way to get rid of all of them.
+                    IBrush newBrushInstance = instanciateBrush(brushClass);
+                    if (newBrushInstance != null)
+                    {
+                        brushes.put(brushClass, newBrushInstance);
+                    }
+                }
+            }
         }
 
         private IBrush instanciateBrush(Class<? extends IBrush> brush)

@@ -1,16 +1,23 @@
 package com.thevoxelbox.voxelsniper;
 
 import com.thevoxelbox.voxelsniper.api.command.VoxelCommand;
+import com.thevoxelbox.voxelsniper.brush.IBrush;
 import com.thevoxelbox.voxelsniper.command.*;
 import org.bukkit.ChatColor;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.WorldUnloadEvent;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
 
 /**
  * @author Voxel
@@ -107,6 +114,12 @@ public class VoxelSniperListener implements Listener
             return;
         }
 
+        // Air clicks always have the block denied. A denied block click means that another plugin protects the block.
+        if (event.getClickedBlock() != null && event.useInteractedBlock() == Event.Result.DENY)
+        {
+            return;
+        }
+
         try
         {
             Sniper sniper = plugin.getSniperManager().getSniperForPlayer(player);
@@ -115,9 +128,37 @@ public class VoxelSniperListener implements Listener
                 event.setCancelled(true);
             }
         }
-        catch (final Exception ignored)
+        catch (final Exception exception)
         {
+            event.setCancelled(true);
+            plugin.getLogger().log(Level.SEVERE, "Snipe of " + player.getName() + " failed, brush: " + getBrushName(player, event.getMaterial()), exception);
+            player.sendMessage(ChatColor.RED + "The brush failed, see the server log. Blocks changed so far can be reverted with /u.");
         }
+    }
+
+    private String getBrushName(final Player player, final Material itemInHand)
+    {
+        final Sniper sniper = plugin.getSniperManager().getSniperForPlayer(player);
+        final IBrush brush = sniper.getBrush(sniper.getToolId(itemInHand));
+        return brush == null ? "none" : brush.getName();
+    }
+
+    /**
+     * @param event
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public final void onPlayerQuit(final PlayerQuitEvent event)
+    {
+        plugin.getSniperManager().removeSniper(event.getPlayer());
+    }
+
+    /**
+     * @param event
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public final void onWorldUnload(final WorldUnloadEvent event)
+    {
+        plugin.getSniperManager().forgetWorld(event.getWorld());
     }
 
     /**
@@ -127,11 +168,10 @@ public class VoxelSniperListener implements Listener
     public final void onPlayerJoin(final PlayerJoinEvent event)
     {
         Player player = event.getPlayer();
-        Sniper sniper = plugin.getSniperManager().getSniperForPlayer(player);
 
         if (player.hasPermission(SNIPER_PERMISSION) && plugin.getVoxelSniperConfiguration().isMessageOnLoginEnabled())
         {
-            sniper.displayInfo();
+            plugin.getSniperManager().getSniperForPlayer(player).displayInfo();
         }
     }
 }

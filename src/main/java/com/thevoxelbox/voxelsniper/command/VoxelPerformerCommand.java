@@ -32,7 +32,7 @@ public class VoxelPerformerCommand extends VoxelCommand
                 IBrush brush = sniper.getBrush(sniper.getCurrentToolId());
                 if (brush instanceof Performer)
                 {
-                    ((Performer) brush).parse(new String[]{ "m" }, snipeData);
+                    sniper.parseParameters(brush, new String[]{ "m" }, snipeData);
                 }
                 else
                 {
@@ -44,7 +44,7 @@ public class VoxelPerformerCommand extends VoxelCommand
                 IBrush brush = sniper.getBrush(sniper.getCurrentToolId());
                 if (brush instanceof Performer)
                 {
-                    ((Performer) brush).parse(args, snipeData);
+                    sniper.parseParameters(brush, args, snipeData);
                 }
                 else
                 {

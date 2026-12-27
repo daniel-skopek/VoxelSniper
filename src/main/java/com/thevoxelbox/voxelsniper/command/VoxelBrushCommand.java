@@ -1,14 +1,17 @@
 package com.thevoxelbox.voxelsniper.command;
 
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Sniper;
 import com.thevoxelbox.voxelsniper.VoxelSniper;
 import com.thevoxelbox.voxelsniper.brush.IBrush;
 import com.thevoxelbox.voxelsniper.brush.perform.Performer;
 import com.thevoxelbox.voxelsniper.api.command.VoxelCommand;
+import com.thevoxelbox.voxelsniper.brush.PunishBrush;
 import com.thevoxelbox.voxelsniper.event.SniperBrushChangedEvent;
 import com.thevoxelbox.voxelsniper.event.SniperBrushSizeChangedEvent;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
@@ -40,10 +43,13 @@ public class VoxelBrushCommand extends VoxelCommand
             try
             {
                 int newBrushSize = Integer.parseInt(args[0]);
-                if (!player.hasPermission("voxelsniper.ignorelimitations") && newBrushSize > plugin.getVoxelSniperConfiguration().getLiteSniperMaxBrushSize())
+                if (newBrushSize != PunishBrush.INFINIPUNISH_SIZE || !(sniper.getBrush(currentToolId) instanceof PunishBrush))
                 {
-                    player.sendMessage("Size is restricted to " + plugin.getVoxelSniperConfiguration().getLiteSniperMaxBrushSize() + " for you.");
-                    newBrushSize = plugin.getVoxelSniperConfiguration().getLiteSniperMaxBrushSize();
+                    if (newBrushSize < 0)
+                    {
+                        player.sendMessage(ChatColor.RED + "Brush size must not be negative.");
+                    }
+                    newBrushSize = SnipeLimits.limitSize(player, newBrushSize);
                 }
                 int originalSize = snipeData.getBrushSize();
                 snipeData.setBrushSize(newBrushSize);
@@ -60,7 +66,12 @@ public class VoxelBrushCommand extends VoxelCommand
             if (brush != null)
             {
                 IBrush orignalBrush = sniper.getBrush(currentToolId);
-                sniper.setBrush(currentToolId, brush);
+                if (sniper.setBrush(currentToolId, brush) == null)
+                {
+                    player.sendMessage(ChatColor.RED + "You are not allowed to use this brush.");
+                    return true;
+                }
+                Bukkit.getPluginManager().callEvent(new SniperBrushChangedEvent(sniper, currentToolId, orignalBrush, sniper.getBrush(currentToolId)));
 
                 if (args.length > 1)
                 {
@@ -68,17 +79,16 @@ public class VoxelBrushCommand extends VoxelCommand
                     if (currentBrush instanceof Performer)
                     {
                         String[] parameters = Arrays.copyOfRange(args, 1, args.length);
-                        ((Performer) currentBrush).parse(parameters, snipeData);
+                        sniper.parseParameters(currentBrush, parameters, snipeData);
                         return true;
                     }
                     else
                     {
                         String[] parameters = hackTheArray(Arrays.copyOfRange(args, 1, args.length));
-                        currentBrush.parameters(parameters, snipeData);
+                        sniper.parseParameters(currentBrush, parameters, snipeData);
                         return true;
                     }
                 }
-                SniperBrushChangedEvent event = new SniperBrushChangedEvent(sniper, currentToolId, orignalBrush, sniper.getBrush(currentToolId));
                 sniper.displayInfo();
                 return true;
             }

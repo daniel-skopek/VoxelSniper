@@ -1,3 +1,13 @@
+# Largest brush size, voxel height and brush radius for players without the voxelsniper.ignorelimitations permission.
 litesniper-max-brush-size: 5
+# Largest brush size and brush radius for everyone.
+max-brush-size: 100
+# Largest distance of the targeted block.
+max-range: 250
+# Number of snipes that a player can undo.
 undo-cache-size: 20
+# Largest number of blocks in all undos of one player, the oldest undos are dropped first. The last snipe can always be undone.
+max-undo-blocks: 5000000
+# Brushes do not change blocks that the player can not build on according to WorldGuard regions.
+respect-worldguard: true
 message-on-login-enabled: true

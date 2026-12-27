@@ -37,10 +37,10 @@ public class TreeSnipeBrush extends Brush
         Block blockBelow = targetBlock.getRelative(BlockFace.DOWN);
         BlockState currentState = blockBelow.getState();
         undoDelegate.setBlock(blockBelow);
-        blockBelow.setType(Material.GRASS);
+        changeBlock(blockBelow, Material.GRASS.getId(), true);
         this.getWorld().generateTree(targetBlock.getLocation(), this.treeType, undoDelegate);
         Undo undo = undoDelegate.getUndo();
-        blockBelow.setTypeIdAndData(currentState.getTypeId(), currentState.getRawData(), true);
+        changeBlock(blockBelow, currentState.getTypeId(), currentState.getRawData(), true);
         undo.put(blockBelow);
         v.owner().storeUndo(undo);
     }

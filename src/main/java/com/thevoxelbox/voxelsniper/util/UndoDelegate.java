@@ -1,6 +1,7 @@
 
 package com.thevoxelbox.voxelsniper.util;
 
+import com.thevoxelbox.voxelsniper.SnipeSession;
 import com.thevoxelbox.voxelsniper.Undo;
 import org.bukkit.BlockChangeDelegate;
 import org.bukkit.World;
@@ -31,39 +32,64 @@ public class UndoDelegate implements BlockChangeDelegate
 	@Override
     public boolean setRawTypeId(int x, int y, int z, int typeId)
     {
-        this.currentUndo.put(targetWorld.getBlockAt(x, y, z));
-        return this.targetWorld.getBlockAt(x, y, z).setTypeId(typeId, false);        
+        final Block block = this.targetWorld.getBlockAt(x, y, z);
+        if (!SnipeSession.canChange(block))
+        {
+            return false;
+        }
+        this.currentUndo.put(block);
+        return block.setTypeId(typeId, false);
     }
 
     @SuppressWarnings("deprecation")
 	@Override
     public boolean setRawTypeIdAndData(int x, int y, int z, int typeId, int data)
     {
-        this.currentUndo.put(targetWorld.getBlockAt(x, y, z));
-        return this.targetWorld.getBlockAt(x, y, z).setTypeIdAndData(typeId, (byte) data, false);
+        final Block block = this.targetWorld.getBlockAt(x, y, z);
+        if (!SnipeSession.canChange(block))
+        {
+            return false;
+        }
+        this.currentUndo.put(block);
+        return block.setTypeIdAndData(typeId, (byte) data, false);
     }
 
     @SuppressWarnings("deprecation")
 	@Override
     public boolean setTypeId(int x, int y, int z, int typeId)
     {
-        this.currentUndo.put(targetWorld.getBlockAt(x, y, z));
-        return this.targetWorld.getBlockAt(x, y, z).setTypeId(typeId);
+        final Block block = this.targetWorld.getBlockAt(x, y, z);
+        if (!SnipeSession.canChange(block))
+        {
+            return false;
+        }
+        this.currentUndo.put(block);
+        return block.setTypeId(typeId);
     }
 
     @SuppressWarnings("deprecation")
 	@Override
     public boolean setTypeIdAndData(int x, int y, int z, int typeId, int data)
     {
-        this.currentUndo.put(targetWorld.getBlockAt(x, y, z));
-        return this.targetWorld.getBlockAt(x, y, z).setTypeIdAndData(typeId, (byte) data, true);
+        final Block block = this.targetWorld.getBlockAt(x, y, z);
+        if (!SnipeSession.canChange(block))
+        {
+            return false;
+        }
+        this.currentUndo.put(block);
+        return block.setTypeIdAndData(typeId, (byte) data, true);
     }
     
     @SuppressWarnings("deprecation")
 	public boolean setBlock(Block b)
     {
-        this.currentUndo.put(this.targetWorld.getBlockAt(b.getLocation()));
-        return this.targetWorld.getBlockAt(b.getLocation()).setTypeIdAndData(b.getTypeId(), b.getData(), true);
+        final Block block = this.targetWorld.getBlockAt(b.getLocation());
+        if (!SnipeSession.canChange(block))
+        {
+            return false;
+        }
+        this.currentUndo.put(block);
+        return block.setTypeIdAndData(b.getTypeId(), b.getData(), true);
     }
     
 

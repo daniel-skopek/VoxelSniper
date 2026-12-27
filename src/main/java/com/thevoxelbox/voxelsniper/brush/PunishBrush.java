@@ -27,7 +27,8 @@ public class PunishBrush extends PerformBrush
 {
     private static final int MAXIMAL_RANDOM_TELEPORTATION_RANGE = 400;
     private static final int TICKS_PER_SECOND = 20;
-    private static final int INFINIPUNISH_SIZE = -3;
+    public static final int INFINIPUNISH_SIZE = -3;
+    private static final int MAXIMAL_HYPNO_RADIUS = 16;
     private static final int DEFAULT_PUNISH_LEVEL = 10;
     private static final int DEFAULT_PUSNIH_DURATION = 60;
     private Punishment punishment = Punishment.FIRE;
@@ -154,11 +155,12 @@ public class PunishBrush extends PerformBrush
                 {
                     final Location location = entity.getLocation();
                     Location target = location.clone();
-                    for (int z = this.punishLevel; z >= -this.punishLevel; z--)
+                    final int radius = Math.min(this.punishLevel, PunishBrush.MAXIMAL_HYPNO_RADIUS);
+                    for (int z = radius; z >= -radius; z--)
                     {
-                        for (int x = this.punishLevel; x >= -this.punishLevel; x--)
+                        for (int x = radius; x >= -radius; x--)
                         {
-                            for (int y = this.punishLevel; y >= -this.punishLevel; y--)
+                            for (int y = radius; y >= -radius; y--)
                             {
                                 target.setX(location.getX() + x);
                                 target.setY(location.getY() + y);

@@ -120,6 +120,7 @@ public class StampBrush extends Brush
             case (83):
             case (93):
             case (94):
+                return true;
             default:
                 return false;
         }
@@ -132,9 +133,7 @@ public class StampBrush extends Brush
 	protected final void setBlock(final BlockWrapper cb)
     {
         final Block block = this.clampY(this.getTargetBlock().getX() + cb.x, this.getTargetBlock().getY() + cb.y, this.getTargetBlock().getZ() + cb.z);
-        this.undo.put(block);
-        block.setTypeId(cb.id);
-        block.setData(cb.d);
+        pasteBlock(this.undo, block, cb.id, cb.d, true);
     }
 
     /**
@@ -146,9 +145,7 @@ public class StampBrush extends Brush
         final Block block = this.clampY(this.getTargetBlock().getX() + cb.x, this.getTargetBlock().getY() + cb.y, this.getTargetBlock().getZ() + cb.z);
         if (block.getTypeId() == 0)
         {
-            this.undo.put(block);
-            block.setTypeId(cb.id);
-            block.setData(cb.d);
+            pasteBlock(this.undo, block, cb.id, cb.d, true);
         }
     }
 

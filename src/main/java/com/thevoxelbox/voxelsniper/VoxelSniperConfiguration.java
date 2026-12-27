@@ -14,9 +14,17 @@ public class VoxelSniperConfiguration
     public static final String CONFIG_IDENTIFIER_UNDO_CACHE_SIZE = "undo-cache-size";
     public static final String CONFIG_IDENTIFIER_LITESNIPER_RESTRICTED_ITEMS = "litesniper-restricted-items";
     public static final String CONFIG_IDENTIFIER_MESSAGE_ON_LOGIN_ENABLED = "message-on-login-enabled";
+    public static final String CONFIG_IDENTIFIER_MAX_BRUSH_SIZE = "max-brush-size";
+    public static final String CONFIG_IDENTIFIER_MAX_RANGE = "max-range";
+    public static final String CONFIG_IDENTIFIER_MAX_UNDO_BLOCKS = "max-undo-blocks";
+    public static final String CONFIG_IDENTIFIER_RESPECT_WORLDGUARD = "respect-worldguard";
     public static final int DEFAULT_LITESNIPER_MAX_BRUSH_SIZE = 5;
     public static final int DEFAULT_UNDO_CACHE_SIZE = 20;
     public static final boolean DEFAULT_MESSAGE_ON_LOGIN_ENABLED = true;
+    public static final int DEFAULT_MAX_BRUSH_SIZE = 100;
+    public static final int DEFAULT_MAX_RANGE = 250;
+    public static final int DEFAULT_MAX_UNDO_BLOCKS = 5000000;
+    public static final boolean DEFAULT_RESPECT_WORLDGUARD = true;
     private FileConfiguration configuration;
 
     /**
@@ -65,6 +73,46 @@ public class VoxelSniperConfiguration
     public void setLiteSniperMaxBrushSize(int size)
     {
         configuration.set(CONFIG_IDENTIFIER_LITESNIPER_MAX_BRUSH_SIZE, size);
+    }
+
+    /**
+     * Returns maximum size of brushes for everyone, including players that ignore limitations.
+     *
+     * @return maximum size
+     */
+    public int getMaxBrushSize()
+    {
+        return configuration.getInt(CONFIG_IDENTIFIER_MAX_BRUSH_SIZE, DEFAULT_MAX_BRUSH_SIZE);
+    }
+
+    /**
+     * Returns the maximum distance of the targeted block.
+     *
+     * @return maximum range
+     */
+    public int getMaxRange()
+    {
+        return configuration.getInt(CONFIG_IDENTIFIER_MAX_RANGE, DEFAULT_MAX_RANGE);
+    }
+
+    /**
+     * Returns the maximum amount of blocks in all undos of one sniper. The most recent undo is always kept.
+     *
+     * @return maximum amount of blocks
+     */
+    public int getMaxUndoBlocks()
+    {
+        return configuration.getInt(CONFIG_IDENTIFIER_MAX_UNDO_BLOCKS, DEFAULT_MAX_UNDO_BLOCKS);
+    }
+
+    /**
+     * Returns if brushes skip blocks that the player can not build on according to WorldGuard.
+     *
+     * @return true if WorldGuard regions are respected
+     */
+    public boolean isWorldGuardRespected()
+    {
+        return configuration.getBoolean(CONFIG_IDENTIFIER_RESPECT_WORLDGUARD, DEFAULT_RESPECT_WORLDGUARD);
     }
 
     /**

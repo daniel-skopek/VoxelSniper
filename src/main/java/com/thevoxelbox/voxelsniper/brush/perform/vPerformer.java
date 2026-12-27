@@ -34,6 +34,7 @@ public abstract class vPerformer
     {
         Undo temp = h;
         h = null;
+        w = null;
         return temp;
     }
 

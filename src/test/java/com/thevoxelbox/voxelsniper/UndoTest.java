@@ -133,4 +133,53 @@ public class UndoTest
         inOrder.verify(fragileBlockState).update(Mockito.anyBoolean(), Mockito.anyBoolean());
         inOrder.verify(waterBlockState).update(Mockito.anyBoolean(), Mockito.anyBoolean());
     }
+
+    @Test
+    public void testFirstStateWins() throws Exception
+    {
+        World world = Mockito.mock(World.class);
+        Block block = Mockito.mock(Block.class);
+        BlockState firstState = Mockito.mock(BlockState.class);
+        BlockState secondState = Mockito.mock(BlockState.class);
+        Mockito.when(block.getLocation()).thenReturn(new Location(world, 0, 0, 0));
+        Mockito.when(block.getType()).thenReturn(Material.STONE);
+        Mockito.when(block.getState()).thenReturn(firstState, secondState);
+        Mockito.when(firstState.getBlock()).thenReturn(block);
+
+        undo.put(block);
+        undo.put(block);
+        undo.undo();
+
+        Assert.assertEquals(1, undo.getSize());
+        Mockito.verify(firstState).update(true, false);
+        Mockito.verify(secondState, Mockito.never()).update(Mockito.anyBoolean(), Mockito.anyBoolean());
+    }
+
+    @Test
+    public void testSamePositionInAnotherWorldIsAnotherBlock() throws Exception
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            Block block = Mockito.mock(Block.class);
+            Location location = new Location(Mockito.mock(World.class), 1, 2, 3);
+            BlockState blockState = Mockito.mock(BlockState.class);
+            Mockito.when(block.getLocation()).thenReturn(location);
+            Mockito.when(block.getType()).thenReturn(Material.STONE);
+            Mockito.when(block.getState()).thenReturn(blockState);
+            undo.put(block);
+        }
+        Assert.assertEquals(2, undo.getSize());
+    }
+
+    @Test
+    public void testBlocksOutsideOfTheWorldAreIgnored() throws Exception
+    {
+        for (int y : new int[]{ -1, 256 })
+        {
+            Block block = Mockito.mock(Block.class);
+            Mockito.when(block.getY()).thenReturn(y);
+            undo.put(block);
+        }
+        Assert.assertEquals(0, undo.getSize());
+    }
 }

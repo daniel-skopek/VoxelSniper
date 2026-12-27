@@ -48,21 +48,21 @@ public class CanyonBrush extends Brush
                     undo.put(block);
                     undo.put(currentYLevelBlock);
 
-                    currentYLevelBlock.setTypeId(block.getTypeId(), false);
-                    block.setType(Material.AIR);
+                    changeBlock(currentYLevelBlock, block.getTypeId(), false);
+                    changeBlock(block, Material.AIR.getId(), true);
 
                     currentYLevel++;
                 }
 
                 final Block block = chunk.getBlock(x, 0, z);
                 undo.put(block);
-                block.setTypeId(Material.BEDROCK.getId());
+                changeBlock(block, Material.BEDROCK.getId(), true);
 
                 for (int y = 1; y < SHIFT_LEVEL_MIN; y++)
                 {
                     final Block currentBlock = chunk.getBlock(x, y, z);
                     undo.put(currentBlock);
-                    currentBlock.setType(Material.STONE);
+                    changeBlock(currentBlock, Material.STONE.getId(), true);
                 }
             }
         }
@@ -86,7 +86,7 @@ public class CanyonBrush extends Brush
         Chunk targetChunk = getTargetBlock().getChunk();
         for (int x = targetChunk.getX() - 1; x <= targetChunk.getX() + 1; x++)
         {
-            for (int z = targetChunk.getX() - 1; z <= targetChunk.getX() + 1; z++)
+            for (int z = targetChunk.getZ() - 1; z <= targetChunk.getZ() + 1; z++)
             {
                 canyon(getWorld().getChunkAt(x, z), undo);
             }

@@ -54,7 +54,7 @@ public class EraserBrush extends Brush
                         continue;
                     }
                     undo.put(currentBlock);
-                    currentBlock.setType(Material.AIR);
+                    changeBlock(currentBlock, Material.AIR.getId(), true);
                 }
             }
         }

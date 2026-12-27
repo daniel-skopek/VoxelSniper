@@ -1,9 +1,11 @@
 package com.thevoxelbox.voxelsniper.command;
 
 import com.thevoxelbox.voxelsniper.SnipeData;
+import com.thevoxelbox.voxelsniper.SnipeLimits;
 import com.thevoxelbox.voxelsniper.Sniper;
 import com.thevoxelbox.voxelsniper.VoxelSniper;
 import com.thevoxelbox.voxelsniper.api.command.VoxelCommand;
+import com.thevoxelbox.voxelsniper.brush.PunishBrush;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
@@ -25,7 +27,8 @@ public class VoxelHeightCommand extends VoxelCommand
         try
         {
             int height = Integer.parseInt(args[0]);
-            snipeData.setVoxelHeight(height);
+            // The punish brush uses this value for the duration or level of a punishment.
+            snipeData.setVoxelHeight(sniper.getBrush(sniper.getCurrentToolId()) instanceof PunishBrush ? height : SnipeLimits.limitHeight(player, height));
             snipeData.getVoxelMessage().height();
             return true;
         }

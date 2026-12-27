@@ -17,11 +17,11 @@ import java.util.Arrays;
 public abstract class PerformBrush extends Brush implements Performer
 {
 
-    protected vPerformer current = new pMaterial();
+    protected vPerformer current = new pGuarded(new pMaterial());
 
     public vPerformer getCurrentPerformer()
     {
-        return current;
+        return current instanceof pGuarded ? ((pGuarded) current).getPerformer() : current;
     }
 
     @Override
@@ -33,7 +33,7 @@ public abstract class PerformBrush extends Brush implements Performer
             vPerformer p = PerformerE.getPerformer(handle);
             if (p != null)
             {
-                current = p;
+                current = new pGuarded(p);
                 SniperBrushChangedEvent event = new SniperBrushChangedEvent(v.owner(), v.owner().getCurrentToolId(), this, this);
                 Bukkit.getPluginManager().callEvent(event);
                 info(v.getVoxelMessage());
@@ -64,6 +64,7 @@ public abstract class PerformBrush extends Brush implements Performer
     private String[] hackTheArray(String[] args)
     {
         String[] returnValue = new String[args.length + 1];
+        returnValue[0] = "";
         for (int i = 0, argsLength = args.length; i < argsLength; i++)
         {
             String arg = args[i];

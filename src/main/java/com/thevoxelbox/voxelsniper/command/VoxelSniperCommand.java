@@ -54,6 +54,13 @@ public class VoxelSniperCommand extends VoxelCommand
                         if (range < 0)
                         {
                             player.sendMessage("Negative values are not allowed.");
+                            return true;
+                        }
+                        int maxRange = Math.max(0, VoxelSniper.getInstance().getVoxelSniperConfiguration().getMaxRange());
+                        if (range > maxRange)
+                        {
+                            player.sendMessage("Range is restricted to " + maxRange + ".");
+                            range = maxRange;
                         }
                         snipeData.setRange(range);
                         snipeData.setRanged(true);
