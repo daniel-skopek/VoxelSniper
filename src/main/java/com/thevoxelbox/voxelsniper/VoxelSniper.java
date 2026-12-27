@@ -8,13 +8,14 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Unmarshaller;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlElementWrapper;
-import javax.xml.bind.annotation.XmlRootElement;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -82,31 +83,31 @@ public class VoxelSniper extends JavaPlugin
             return;
         }
 
-        JAXBContext context;
-        Unmarshaller unmarshaller;
         try
         {
-            context = JAXBContext.newInstance(LegacyConfigurationContainer.class);
-            unmarshaller = context.createUnmarshaller();
-        }
-        catch (JAXBException exception)
-        {
-            getLogger().log(Level.SEVERE, "Couldn't create Unmarshaller, while attempting to load legacy configuration.", exception);
-            return;
-        }
-
-        try
-        {
-            Object unmarshal = unmarshaller.unmarshal(configurationFile);
-            Preconditions.checkState(unmarshal instanceof LegacyConfigurationContainer, "Unmarshalled object is not of expected type.");
-            LegacyConfigurationContainer legacyConfiguration = (LegacyConfigurationContainer) unmarshal;
+            LegacyConfigurationContainer legacyConfiguration = LegacyConfigurationContainer.load(configurationFile);
             voxelSniperConfiguration.setUndoCacheSize(legacyConfiguration.undoCacheSize);
             voxelSniperConfiguration.setLitesniperRestrictedItems(legacyConfiguration.litesniperRestrictedItems);
             voxelSniperConfiguration.setLiteSniperMaxBrushSize(legacyConfiguration.liteSniperMaxBrushSize);
         }
-        catch (JAXBException exception)
+        catch (ParserConfigurationException exception)
         {
-            getLogger().log(Level.SEVERE, "Couldn't unmarshall legacy configuration.", exception);
+            getLogger().log(Level.SEVERE, "Couldn't create XML parser, while attempting to load legacy configuration.", exception);
+            return;
+        }
+        catch (SAXException exception)
+        {
+            getLogger().log(Level.SEVERE, "Couldn't parse legacy configuration.", exception);
+            return;
+        }
+        catch (IOException exception)
+        {
+            getLogger().log(Level.SEVERE, "Couldn't read legacy configuration.", exception);
+            return;
+        }
+        catch (IllegalArgumentException exception)
+        {
+            getLogger().log(Level.SEVERE, "Legacy configuration contains an invalid value.", exception);
             return;
         }
         catch (IllegalStateException exception)
@@ -241,19 +242,44 @@ public class VoxelSniper extends JavaPlugin
         brushManager.registerSniperBrush(WarpBrush.class, "w", "warp");
     }
 
-    @XmlRootElement(name = "VoxelSniper")
-    private static class LegacyConfigurationContainer
+    private static final class LegacyConfigurationContainer
     {
+        private final List<Integer> litesniperRestrictedItems = new ArrayList<Integer>();
+        private int liteSniperMaxBrushSize = 5;
+        private int undoCacheSize = 20;
+
         private LegacyConfigurationContainer()
         {
         }
 
-        @XmlElementWrapper(name = "LiteSniperBannedIDs", required = false)
-        @XmlElement(name = "id", type = Integer.class)
-        List<Integer> litesniperRestrictedItems = new ArrayList<Integer>();
-        @XmlElement(name = "MaxLiteBrushSize", required = true, defaultValue = "5")
-        int liteSniperMaxBrushSize = 5;
-        @XmlElement(name = "SniperUndoCache", required = true, defaultValue = "20")
-        int undoCacheSize = 20;
+        private static LegacyConfigurationContainer load(File file) throws ParserConfigurationException, SAXException, IOException
+        {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            Element root = factory.newDocumentBuilder().parse(file).getDocumentElement();
+            Preconditions.checkState("VoxelSniper".equals(root.getTagName()), "Legacy configuration is not of expected type.");
+
+            LegacyConfigurationContainer container = new LegacyConfigurationContainer();
+            container.liteSniperMaxBrushSize = getInt(root, "MaxLiteBrushSize", container.liteSniperMaxBrushSize);
+            container.undoCacheSize = getInt(root, "SniperUndoCache", container.undoCacheSize);
+
+            NodeList bannedIds = root.getElementsByTagName("LiteSniperBannedIDs");
+            if (bannedIds.getLength() > 0)
+            {
+                NodeList ids = ((Element) bannedIds.item(0)).getElementsByTagName("id");
+                for (int i = 0; i < ids.getLength(); i++)
+                {
+                    container.litesniperRestrictedItems.add(Integer.valueOf(ids.item(i).getTextContent().trim()));
+                }
+            }
+            return container;
+        }
+
+        private static int getInt(Element root, String name, int defaultValue)
+        {
+            NodeList elements = root.getElementsByTagName(name);
+            String text = elements.getLength() == 0 ? "" : elements.item(0).getTextContent().trim();
+            return text.isEmpty() ? defaultValue : Integer.parseInt(text);
+        }
     }
 }
