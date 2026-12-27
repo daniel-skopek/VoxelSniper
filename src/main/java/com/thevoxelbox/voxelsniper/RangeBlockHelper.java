@@ -150,7 +150,7 @@ public class RangeBlockHelper
      */
     public final Block getCurBlock()
     {
-        if (this.length > this.range || this.targetY > RangeBlockHelper.MAXIMUM_WORLD_HEIGHT || this.targetY < 0)
+        if (!this.isTargetUsable())
         {
             return null;
         }
@@ -223,7 +223,7 @@ public class RangeBlockHelper
         }
         while ((this.length <= this.range) && ((this.targetX == this.lastX) && (this.targetY == this.lastY) && (this.targetZ == this.lastZ)));
 
-        if (this.length > this.range || this.targetY > RangeBlockHelper.MAXIMUM_WORLD_HEIGHT || this.targetY < 0)
+        if (!this.isTargetUsable())
         {
             return null;
         }
@@ -330,44 +330,35 @@ public class RangeBlockHelper
     @SuppressWarnings("deprecation")
 	private Block getRange()
     {
-        this.lastX = this.targetX;
-        this.lastY = this.targetY;
-        this.lastZ = this.targetZ;
-
-        do
+        while (true)
         {
-            this.length += this.step;
-
-            this.hLength = (this.length * this.rotYCos);
-            this.yOffset = (this.length * this.rotYSin);
-            this.xOffset = (this.hLength * this.rotXCos);
-            this.zOffset = (this.hLength * this.rotXSin);
-
-            this.targetX = (int) Math.floor(this.xOffset + this.playerX);
-            this.targetY = (int) Math.floor(this.yOffset + this.playerY);
-            this.targetZ = (int) Math.floor(this.zOffset + this.playerZ);
-
+            final Block nextBlock = this.getNextBlock();
+            if (nextBlock == null)
+            {
+                return this.getLastBlock();
+            }
+            if (nextBlock.getTypeId() != 0)
+            {
+                return nextBlock;
+            }
         }
-        while ((this.length <= this.range) && ((this.targetX == this.lastX) && (this.targetY == this.lastY) && (this.targetZ == this.lastZ)));
+    }
 
-        if (this.world.getBlockTypeIdAt(this.targetX, this.targetY, this.targetZ) != 0)
-        {
-            return this.world.getBlockAt(this.targetX, this.targetY, this.targetZ);
-        }
-
-        if (this.length > this.range || this.targetY > RangeBlockHelper.MAXIMUM_WORLD_HEIGHT || this.targetY < 0)
-        {
-            return this.world.getBlockAt(this.lastX, this.lastY, this.lastZ);
-        }
-        else
-        {
-            return this.getRange();
-        }
+    /**
+     * Looking for a block must not load or generate chunks.
+     */
+    private boolean isTargetUsable()
+    {
+        return this.length <= this.range && this.targetY <= RangeBlockHelper.MAXIMUM_WORLD_HEIGHT && this.targetY >= 0 && this.world.isChunkLoaded(this.targetX >> 4, this.targetZ >> 4);
     }
 
     private void init(final Location location, final double range, final double step, final double viewHeight)
     {
         this.playerLoc = location;
+        if (this.world == null)
+        {
+            this.world = location.getWorld();
+        }
         this.viewHeight = viewHeight;
         this.playerX = this.playerLoc.getX();
         this.playerY = this.playerLoc.getY() + this.viewHeight;
